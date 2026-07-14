@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}500 — Kesalahan Server{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <i class="bi bi-tools text-secondary" style="font-size:6rem"></i>
+    <h1 class="display-1 fw-bold text-danger mt-3">500</h1>
+    <h2 class="h4 mb-3">Kesalahan Server</h2>
+    <p class="text-secondary mb-4">Ups! Ada masalah di server kami. Tim teknis sudah diberitahu dan sedang memperbaikinya. Silakan coba lagi beberapa saat.</p>
+    <div class="d-flex gap-2 justify-content-center">
+        <a href="{{ url_for('main.index') }}" class="btn btn-gowesan"><i class="bi bi-house me-1"></i>Kembali ke Beranda</a>
+        <button onclick="location.reload()" class="btn btn-outline-light"><i class="bi bi-arrow-clockwise me-1"></i>Coba Lagi</button>
+    </div>
+</div>
+{% endblock %}

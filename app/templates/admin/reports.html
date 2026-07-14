@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Laporan — Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-flag me-2 text-danger"></i>Kelola Laporan</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+</div>
+
+<!-- Tabs Navigation -->
+<ul class="nav nav-tabs border-secondary mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link admin-tab-link active" data-tab="listing-reports" data-bs-toggle="tab" type="button" role="tab">
+            <i class="bi bi-shop me-1"></i>Laporan Listing
+            <span class="badge bg-danger ms-1">{{ listing_reports|length if listing_reports else 0 }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link admin-tab-link" data-tab="article-reports" data-bs-toggle="tab" type="button" role="tab">
+            <i class="bi bi-book me-1"></i>Laporan Artikel
+            <span class="badge bg-danger ms-1">{{ article_reports|length if article_reports else 0 }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link admin-tab-link" data-tab="place-reports" data-bs-toggle="tab" type="button" role="tab">
+            <i class="bi bi-geo-alt me-1"></i>Laporan Tempat
+            <span class="badge bg-danger ms-1">{{ place_reports|length if place_reports else 0 }}</span>
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content">
+    <!-- Listing Reports -->
+    <div class="tab-section active" id="tab-listing-reports">
+        {% if listing_reports %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <th>Pelapor</th>
+                        <th>Kontak</th>
+                        <th>Deskripsi</th>
+                        <th>Target Listing</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in listing_reports %}
+                    <tr>
+                        <td>{{ report.reporter_name }}</td>
+                        <td>{{ report.contact }}</td>
+                        <td><small>{{ report.description[:100] }}</small></td>
+                        <td>
+                            {% if report.listing %}
+                            <a href="{{ url_for('listing.detail_listing', listing_id=report.listing.id) }}" class="text-info text-decoration-none">
+                                {{ report.listing.title[:40] }}
+                            </a>
+                            {% else %}
+                            <span class="text-secondary">ID: {{ report.target_id }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ report.created_at.strftime('%d %b %Y') if report.created_at else '-' }}</small></td>
+                        <td>
+                            {% if not report.resolved %}
+                            <form method="POST" action="/api/admin/resolve-report/{{ report.id }}" class="d-inline resolve-form">
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-check-lg me-1"></i>Selesai
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="badge bg-success">Terselesaikan</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <h5>Tidak ada laporan listing</h5>
+            <p>Semua bersih! Tidak ada laporan untuk listing.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Article Reports -->
+    <div class="tab-section" id="tab-article-reports">
+        {% if article_reports %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <th>Pelapor</th>
+                        <th>Kontak</th>
+                        <th>Deskripsi</th>
+                        <th>Target Artikel</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in article_reports %}
+                    <tr>
+                        <td>{{ report.reporter_name }}</td>
+                        <td>{{ report.contact }}</td>
+                        <td><small>{{ report.description[:100] }}</small></td>
+                        <td>
+                            {% if report.article %}
+                            <a href="{{ url_for('article.detail_article', article_id=report.article.id) }}" class="text-info text-decoration-none">
+                                {{ report.article.title[:40] }}
+                            </a>
+                            {% else %}
+                            <span class="text-secondary">ID: {{ report.target_id }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ report.created_at.strftime('%d %b %Y') if report.created_at else '-' }}</small></td>
+                        <td>
+                            {% if not report.resolved %}
+                            <form method="POST" action="/api/admin/resolve-report/{{ report.id }}" class="d-inline resolve-form">
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-check-lg me-1"></i>Selesai
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="badge bg-success">Terselesaikan</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <h5>Tidak ada laporan artikel</h5>
+            <p>Semua bersih! Tidak ada laporan untuk artikel.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Place Reports -->
+    <div class="tab-section" id="tab-place-reports">
+        {% if place_reports %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <th>Pelapor</th>
+                        <th>Kontak</th>
+                        <th>Deskripsi</th>
+                        <th>Target Tempat</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in place_reports %}
+                    <tr>
+                        <td>{{ report.reporter_name }}</td>
+                        <td>{{ report.contact }}</td>
+                        <td><small>{{ report.description[:100] }}</small></td>
+                        <td>
+                            {% if report.place %}
+                            <a href="{{ url_for('place.detail_place', place_id=report.place.id) }}" class="text-info text-decoration-none">
+                                {{ report.place.title[:40] }}
+                            </a>
+                            {% else %}
+                            <span class="text-secondary">ID: {{ report.target_id }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ report.created_at.strftime('%d %b %Y') if report.created_at else '-' }}</small></td>
+                        <td>
+                            {% if not report.resolved %}
+                            <form method="POST" action="/api/admin/resolve-report/{{ report.id }}" class="d-inline resolve-form">
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-check-lg me-1"></i>Selesai
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="badge bg-success">Terselesaikan</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <h5>Tidak ada laporan tempat</h5>
+            <p>Semua bersih! Tidak ada laporan untuk tempat.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Resolve form AJAX handler
+document.querySelectorAll('.resolve-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (!confirm('Tandai laporan ini sebagai terselesaikan?')) return;
+        const btn = form.querySelector('button');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        fetch(form.action, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === 'ok') {
+                form.innerHTML = '<span class="badge bg-success">Terselesaikan</span>';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Selesai';
+                alert('Gagal: ' + (d.message || 'Coba lagi.'));
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Selesai';
+            alert('Error. Coba lagi.');
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Buat Komunitas{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 mb-1"><i class="bi bi-people-fill me-2 text-info"></i>Buat Komunitas Baru</h1>
+        <p class="text-secondary small mb-4">Bikin grup gowes, ajak teman, atur jadwal rutin — semua dari sini.</p>
+
+        <form method="POST" enctype="multipart/form-data" onsubmit="var b=document.getElementById('comm-submit-btn');if(b)b.disabled=true;b.innerHTML='Menyimpan...'">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Foto & Logo</h6>
+
+                    <!-- Logo -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Logo Komunitas</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <div id="preview-comm-logo" class="d-flex align-items-center justify-content-center rounded-circle border border-2 border-secondary" style="width:100px;height:100px;cursor:pointer;overflow:hidden;flex-shrink:0" onclick="document.getElementById('comm-logo-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('comm-logo-input').click()}" role="button" tabindex="0" aria-label="Upload logo">
+                                <i class="bi bi-building text-secondary" style="font-size:40px"></i>
+                            </div>
+                            <div class="small text-secondary">Klik untuk upload logo. Format persegi.</div>
+                        </div>
+                        <input type="file" name="logo" id="comm-logo-input" accept="image/*" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden" onchange="previewAvatarInArea(this.files, 'preview-comm-logo')">
+                    </div>
+
+                    <!-- 5 Photos -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Foto Komunitas (maks 5)</label>
+                        <div id="preview-comm-photos" class="article-upload-preview mb-2" onclick="var inp=document.getElementById('comm-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('comm-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Pilih foto komunitas">
+                            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="comm-preview-placeholder">
+                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                            </div>
+                        </div>
+                        <input type="file" name="photos" id="comm-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-comm-photos" data-preview-limit="5" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                        <div class="form-text small">Pilih maks 5 foto. Klik area foto untuk mengganti.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Informasi Komunitas</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Nama Komunitas <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required placeholder="Contoh: Gowes Bogor Raya">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Deskripsi</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Ceritakan tentang komunitas ini..."></textarea>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-medium">Kota <span class="text-danger">*</span></label>
+                            <input type="text" name="city" class="form-control autocomplete-kota" value="{{ defaults.city }}" placeholder="Ketik 3 huruf..." required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-medium">Estimasi Jumlah Anggota</label>
+                            <input type="number" name="estimated_members" class="form-control" min="1" placeholder="Contoh: 50">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Tipe Sepeda</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for t in bike_types_list %}
+                            <div class="form-check form-check-inline mb-0">
+                                <input type="checkbox" class="form-check-input" name="bike_types" value="{{ t }}" id="bt_{{ loop.index }}">
+                                <label class="form-check-label small" for="bt_{{ loop.index }}">{{ t }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Jadwal Gowes Rutin</label>
+                        <input type="text" name="schedule" class="form-control" placeholder="Contoh: Setiap Minggu pagi, jam 6:00 — start Lapangan Sempur">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Kontak Person</h6>
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-medium">Nama</label>
+                            <input type="text" name="contact_person_name" class="form-control" value="{{ defaults.contact_person_name }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-medium">No. WA</label>
+                            <input type="text" name="contact_person_phone" class="form-control" value="{{ defaults.contact_person_phone }}" placeholder="0812xxxx">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Media Sosial <span class="text-secondary fw-normal small">(opsional)</span></h6>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium"><i class="bi bi-instagram me-1"></i>Instagram</label>
+                        <input type="text" name="social_instagram" class="form-control" placeholder="@namakomunitas">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium"><i class="bi bi-whatsapp me-1"></i>Grup WhatsApp</label>
+                        <input type="text" name="social_whatsapp_group" class="form-control" placeholder="Link invite WA group">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium"><i class="bi bi-strava me-1"></i>Strava Club</label>
+                        <input type="text" name="social_strava_club" class="form-control" placeholder="Link Strava Club">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Aturan & Visibilitas</h6>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Aturan Komunitas</label>
+                        <textarea name="rules" class="form-control" rows="6">{{ default_rules }}</textarea>
+                        <div class="form-text small">Anggota akan diminta menyetujui aturan ini saat bergabung.</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="is_public" value="1" id="is_public" checked>
+                            <label class="form-check-label small" for="is_public">Komunitas publik — bisa dicari dan diikuti siapa saja</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end mb-4">
+                <a href="{{ url_for('auth.profile', tab='communities') }}" class="btn btn-outline-secondary">Batal</a>
+                <button type="submit" id="comm-submit-btn" class="btn btn-dark">
+                    <i class="bi bi-check-lg me-1"></i>Buat Komunitas
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

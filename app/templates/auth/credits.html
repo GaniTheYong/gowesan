@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Beli Credit — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('auth.dashboard') }}" class="btn btn-outline-light btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+    <h1 class="h3"><i class="bi bi-coin me-2 text-warning"></i>Beli Credit</h1>
+    <p class="text-secondary small">
+        Credit saat ini: <span class="fw-bold text-warning">{{ user.credits }}</span>
+        {% if user.credits > 0 and user.credits_expiry %}
+        {% set days_left = (user.credits_expiry - now).days %}
+        <br>Masa berlaku: sampai <span class="fw-bold text-info">{{ user.credits_expiry.strftime('%d %b %Y') }}</span>
+        <span class="text-{{ 'danger' if days_left <= 30 else 'secondary' }} small">
+            ({{ days_left }} hari lagi)
+        </span>
+        {% endif %}
+    </p>
+</div>
+
+{% if packages %}
+<div class="row g-3 mb-4">
+    {% for p in packages %}
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-body text-center">
+                <h5 class="card-title text-warning mb-1">{{ p.name }}</h5>
+                <div class="display-6 fw-bold text-info mb-2">{{ p.days }}</div>
+                <div class="text-secondary small mb-3">Credit / Hari</div>
+                <div class="h4 fw-bold text-success mb-3">Rp {{ p.price|price }}</div>
+                <button class="btn btn-warning w-100" onclick="buyPackage('{{ p.id }}', '{{ p.name }}', {{ p.days }}, {{ int(p.price) }})">
+                    <i class="bi bi-cart me-1"></i>Beli
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 text-secondary">
+    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+    Belum ada paket credit tersedia.
+</div>
+{% endif %}
+
+{% if transactions %}
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary">
+        <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Riwayat Transaksi</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Tgl</th>
+                        <th>Jenis</th>
+                        <th>Jumlah</th>
+                        <th>Deskripsi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td><small>{{ t.created_at.strftime('%d/%m %H:%M') }}</small></td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if t.type == 'purchase' else 'danger' }}">
+                                {{ 'Beli' if t.type == 'purchase' else 'Pakai' }}
+                            </span>
+                        </td>
+                        <td class="fw-bold text-{{ 'success' if t.type == 'purchase' else 'danger' }}">
+                            {{ '+' if t.type == 'purchase' else '-' }}{{ t.amount }}
+                        </td>
+                        <td><small>{{ t.description or '-' }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function buyPackage(id, name, days, price) {
+    if (!confirm('Beli ' + name + ' (' + days + ' credit) seharga Rp ' + price.toLocaleString('id-ID') + '?')) return;
+    // TODO: integrate payment gateway — for now, record purchase directly
+    // In production, redirect to payment gateway
+    alert('Payment gateway akan diintegrasikan. Untuk sekarang, credit ditambahkan langsung.\n\nDisclaimer: ini untuk testing.');
+    // For now, we'd need an API endpoint to add credits
+}
+</script>
+{% endblock %}

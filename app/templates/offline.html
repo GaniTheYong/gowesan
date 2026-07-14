@@ -1,0 +1,16 @@
+{% extends "base_minimal.html" %}
+{% block title %}Offline — Gowesan{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-center" style="min-height:70vh">
+    <div class="text-center">
+        <div class="mb-3">
+            <img src="{{ url_for('static', filename='img/logo-web.png') }}" alt="Gowesan" height="64" style="border-radius:12px">
+        </div>
+        <h4 class="text-light mb-2">Kamu sedang offline 📡</h4>
+        <p class="text-secondary mb-3">Periksa koneksi internet kamu, lalu coba lagi.</p>
+        <button class="btn btn-success" onclick="location.reload()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Coba Lagi
+        </button>
+    </div>
+</div>
+{% endblock %}

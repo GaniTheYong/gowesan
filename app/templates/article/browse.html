@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Artikel & Tips{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-book me-2 text-success"></i>Artikel & Tips</h1>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('article.create_article') }}" class="btn btn-dark btn-sm"><i class="bi bi-pencil me-1"></i>Tulis Artikel</a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card border mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('article.list_articles') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Kategori</label>
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">Semua Kategori</option>
+                    {% for cat in ['Tips','Review','Tutorial','Event','Berita','Peralatan','Rute','Nutrisi','Pemula','Lainnya'] %}
+                    <option value="{{ cat }}" {% if request.args.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Urutkan</label>
+                <select name="sort" class="form-select form-select-sm">
+                    <option value="newest" {% if request.args.get('sort') == 'newest' %}selected{% endif %}>Terbaru</option>
+                    <option value="popular" {% if request.args.get('sort') == 'popular' %}selected{% endif %}>Terpopuler</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Cari</label>
+                <input type="text" name="q" class="form-control form-control-sm" placeholder="Kata kunci..." value="{{ request.args.get('q', '') }}">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-dark btn-sm w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Article Grid -->
+<div class="row g-3">
+    {% for article in articles %}
+    <div class="col-md-4 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <a href="{{ url_for('article.detail_article', article_id=article.id) }}">
+            {% if article.image_1 %}
+            <img src="{{ article.image_1 }}" class="card-img-top" alt="{{ article.title }}" style="height:160px;object-fit:cover">
+            {% else %}
+            <div class="bg-light d-flex align-items-center justify-content-center" style="height:160px">
+                <i class="bi bi-book text-secondary fs-1"></i>
+            </div>
+            {% endif %}
+            </a>
+            <div class="card-body p-2">
+                <div class="d-flex gap-1 mb-1 flex-wrap">
+                    <span class="badge bg-light text-dark small">{{ article.category }}</span>
+                    <small class="text-secondary"><i class="bi bi-eye me-1"></i>{{ article.view_count|default(0) }}</small>
+                </div>
+                <h6 class="card-title small mb-1 text-truncate">
+                    <a href="{{ url_for('article.detail_article', article_id=article.id) }}" class="text-dark text-decoration-none">{{ article.title }}</a>
+                </h6>
+                <small class="text-secondary">Oleh {{ article.author.display_name if article.author else 'Gowesan' }}</small>
+                <small class="text-secondary ms-1 d-block">{{ article.created_at.strftime('%d %b %Y') if article.created_at else '' }}</small>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5 text-secondary">
+        <i class="bi bi-book display-3"></i>
+        <h5>Belum ada artikel</h5>
+        <p>Tidak ada artikel yang ditemukan dengan filter ini.</p>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('article.create_article') }}" class="btn btn-dark btn-sm"><i class="bi bi-pencil me-1"></i>Tulis Artikel Pertama</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

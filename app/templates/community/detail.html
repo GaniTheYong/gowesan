@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ community.name }} — Komunitas{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('community.list_communities') }}" class="text-decoration-none">Komunitas</a></li>
+                <li class="breadcrumb-item active">{{ community.name[:40] }}</li>
+            </ol>
+        </nav>
+
+        <!-- Header -->
+        <div class="text-center mb-4">
+            {% if community.logo %}
+            <img src="{{ community.logo }}" alt="{{ community.name }}" style="width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid var(--gowesan-green)" class="mb-3">
+            {% else %}
+            <i class="bi bi-people-fill d-block mb-3" style="font-size:5rem;color:var(--gowesan-green-bright)"></i>
+            {% endif %}
+            <h1 class="h3 mb-1">{{ community.name }}</h1>
+            <div class="d-flex justify-content-center gap-2 mb-2">
+                <span class="badge bg-success">{{ community.type|capitalize }}</span>
+                <span class="badge bg-secondary">{{ community.member_count|default(0) }} anggota</span>
+                {% if community.created_at %}
+                <small class="text-secondary">Dibuat {{ community.created_at.strftime('%d %b %Y') if community.created_at else '' }}</small>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="mb-4">
+            <p class="text-light-emphasis" style="white-space:pre-wrap">{{ community.description }}</p>
+        </div>
+
+        <!-- Rules -->
+        {% if community.rules %}
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary">
+                <h6 class="mb-0"><i class="bi bi-list-check me-2 text-success"></i>Peraturan Komunitas</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-light-emphasis" style="white-space:pre-wrap">{{ community.rules }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Photos Grid -->
+        {% if community.photos %}
+        <h5 class="mb-3"><i class="bi bi-images me-2 text-success"></i>Galeri Foto</h5>
+        <div class="row g-2 mb-4">
+            {% for photo in community.photos[:6] %}
+            <div class="col-6 col-md-4">
+                <img src="{{ photo }}" class="w-100 rounded" style="height:180px;object-fit:cover" alt="Foto Komunitas">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Member List -->
+        <h5 class="mb-3"><i class="bi bi-people-fill me-2 text-success"></i>Anggota ({{ community.members|length if community.members else 0 }})</h5>
+        {% if community.members %}
+        <div class="list-group list-group-flush bg-dark rounded mb-4">
+            {% for member in community.members %}
+            <div class="list-group-item bg-dark text-white border-secondary d-flex align-items-center gap-3">
+                {% if member.user.avatar %}
+                <img src="{{ member.user.avatar }}" class="participant-avatar" alt="{{ member.user.display_name }}">
+                {% else %}
+                <i class="bi bi-person-circle fs-3 text-secondary"></i>
+                {% endif %}
+                <div class="flex-grow-1">
+                    <strong>{{ member.user.display_name }}</strong>
+                    {% if member.user.phone %}
+                    <small class="text-secondary d-block">{{ member.user.phone }}</small>
+                    {% endif %}
+                </div>
+                <span class="badge {% if member.role == 'admin' %}bg-danger{% elif member.role == 'moderator' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                    {{ member.role|capitalize }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-secondary">Belum ada anggota.</p>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary sticky-top" style="top:80px">
+            <div class="card-body text-center">
+                {% if current_user.is_authenticated %}
+                    {% if is_member is defined and is_member %}
+                    <form method="POST" action="{{ url_for('community.leave_community', community_id=community.id) }}" class="mb-3">
+                        <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Keluar dari komunitas ini?')">
+                            <i class="bi bi-box-arrow-right me-1"></i>Keluar dari Komunitas
+                        </button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('community.join_community', community_id=community.id) }}" class="mb-3">
+                        <button type="submit" class="btn btn-gowesan w-100">
+                            <i class="bi bi-person-plus me-1"></i>Gabung Komunitas
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <!-- Invite Form (for admins) -->
+                    {% if is_member is defined and is_member and is_admin is defined and is_admin %}
+                    <hr class="border-secondary">
+                    <h6 class="small text-secondary mb-2"><i class="bi bi-envelope-plus me-1"></i>Undang Anggota</h6>
+                    <form method="POST" action="{{ url_for('community.invite_member', community_id=community.id) }}">
+                        <div class="mb-2">
+                            <input type="text" name="username" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Username" required>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                            <i class="bi bi-send me-1"></i>Kirim Undangan
+                        </button>
+                    </form>
+                    {% endif %}
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-gowesan w-100">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Gabung
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

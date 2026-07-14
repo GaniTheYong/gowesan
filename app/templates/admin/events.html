@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Daftar Event — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-calendar-event me-2 text-success"></i>Daftar Event</h1>
+    </div>
+    <span class="text-secondary">
+        <span class="text-success fw-bold">{{ total_approved }}</span> disetujui ·
+        <span class="text-warning fw-bold">{{ total_pending }}</span> pending ·
+        {{ total_all }} total
+    </span>
+</div>
+
+<!-- Filter Tabs -->
+<div class="mb-3">
+    <a href="{{ url_for('admin.events', status='approved') }}"
+       class="btn btn-sm {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-success{% endif %} me-1">
+        <i class="bi bi-check-circle me-1"></i>Disetujui
+    </a>
+    <a href="{{ url_for('admin.events', status='pending') }}"
+       class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %} me-1">
+        <i class="bi bi-hourglass me-1"></i>Pending
+    </a>
+    <a href="{{ url_for('admin.events', status='rejected') }}"
+       class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %} me-1">
+        <i class="bi bi-x-circle me-1"></i>Ditolak
+    </a>
+    <a href="{{ url_for('admin.events', status='all') }}"
+       class="btn btn-sm {% if status_filter == 'all' %}btn-light{% else %}btn-outline-light{% endif %}">
+        <i class="bi bi-list me-1"></i>Semua
+    </a>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+            <i class="bi bi-calendar-event me-2"></i>
+            {% if status_filter == 'approved' %}Event Disetujui
+            {% elif status_filter == 'pending' %}Event Pending
+            {% elif status_filter == 'rejected' %}Event Ditolak
+            {% else %}Semua Event{% endif %}
+            <small class="text-secondary ms-2">— {{ events.total }} event</small>
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if events.items %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Judul</th>
+                        <th>Kota</th>
+                        <th>Tgl Mulai</th>
+                        <th>Status</th>
+                        <th>Approval</th>
+                        <th>Pembuat</th>
+                        {% if status_filter == 'pending' %}
+                        <th style="width:120px">Aksi</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in events.items %}
+                    <tr id="event-row-{{ e.id }}">
+                        <td>
+                            <a href="{{ url_for('event.detail_event', event_id=e.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                                {{ e.title }}
+                            </a>
+                        </td>
+                        <td><small>{{ e.start_location or e.city or '-' }}</small></td>
+                        <td><small>{{ e.start_date.strftime('%d %b %Y') if e.start_date else '-' }}</small></td>
+                        <td>
+                            {% if e.status == 'open' %}
+                            <span class="badge bg-success">Open</span>
+                            {% elif e.status == 'draft' %}
+                            <span class="badge bg-secondary">Draft</span>
+                            {% elif e.status == 'full' %}
+                            <span class="badge bg-warning text-dark">Full</span>
+                            {% elif e.status == 'ongoing' %}
+                            <span class="badge bg-info">Ongoing</span>
+                            {% elif e.status == 'completed' %}
+                            <span class="badge bg-primary">Completed</span>
+                            {% elif e.status == 'cancelled' %}
+                            <span class="badge bg-danger">Cancelled</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ e.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.approval_status == 'approved' %}
+                            <span class="badge bg-success">Approved</span>
+                            {% elif e.approval_status == 'pending' %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                            {% elif e.approval_status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ e.approval_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>
+                                {% if e.creator %}
+                                <a href="{{ url_for('admin.user_detail', user_id=e.creator.id) }}" class="text-info text-decoration-none">
+                                    {{ e.creator.display_name or e.creator.username }}
+                                </a>
+                                {% else %}
+                                <span class="text-secondary">-</span>
+                                {% endif %}
+                            </small>
+                        </td>
+                        {% if status_filter == 'pending' %}
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-success" onclick="approveEvent('{{ e.id }}')" title="Approve">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="rejectEvent('{{ e.id }}')" title="Tolak">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if events.pages > 1 %}
+        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if events.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.events', status=status_filter, page=events.prev_num) }}">←</a>
+                    </li>
+                    {% endif %}
+                    {% for p in events.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                        <li class="page-item {{ 'active' if p == events.page }}">
+                            <a class="page-link {{ 'bg-success border-success' if p == events.page else 'bg-dark border-secondary text-light' }}"
+                               href="{{ url_for('admin.events', status=status_filter, page=p) }}">{{ p }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if events.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.events', status=status_filter, page=events.next_num) }}">→</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            {% if status_filter == 'approved' %}Belum ada event disetujui.
+            {% elif status_filter == 'pending' %}Tidak ada event pending.
+            {% elif status_filter == 'rejected' %}Tidak ada event ditolak.
+            {% else %}Belum ada event.{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function approveEvent(id) {
+    if (!confirm('Approve event ini?')) return;
+    fetch('/admin/api/events/' + id + '/approve', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'approve'})
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            document.getElementById('event-row-' + id).remove();
+        }
+    });
+}
+
+function rejectEvent(id) {
+    if (!confirm('Tolak event ini?')) return;
+    fetch('/admin/api/events/' + id + '/approve', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'reject'})
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            document.getElementById('event-row-' + id).remove();
+        }
+    });
+}
+</script>
+{% endblock %}

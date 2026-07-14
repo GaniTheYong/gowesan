@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — Event{% endblock %}
+
+{% block extra_css %}
+<style>
+.checkpoint-marker { font-size: 0.8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('event.list_events') }}" class="text-decoration-none">Event</a></li>
+                <li class="breadcrumb-item active">{{ event.title[:40] }}</li>
+            </ol>
+        </nav>
+
+        <!-- Cover Photo -->
+        {% if event.poster_url %}
+        <img src="{{ event.poster_url }}" alt="{{ event.title }}" class="w-100 rounded mb-4" style="max-height:400px;object-fit:cover">
+        {% elif event.photos %}
+        <img src="{{ event.photos[0].photo_url }}" alt="{{ event.title }}" class="w-100 rounded mb-4" style="max-height:400px;object-fit:cover">
+        {% endif %}
+
+        <!-- Creator Info -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            {% if event.creator.avatar_url %}
+            <img src="{{ event.creator.avatar_url }}" style="width:36px;height:36px;object-fit:cover;border-radius:50%" alt="{{ event.creator.display_name }}">
+            {% else %}
+            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px">
+                <i class="bi bi-person text-dark"></i>
+            </div>
+            {% endif %}
+            <div>
+                <strong class="small">{{ event.creator.display_name }}</strong>
+                <small class="text-secondary d-block">{{ event.created_at.strftime('%d %b %Y') if event.created_at else '' }}</small>
+            </div>
+        </div>
+
+        <!-- Title & Badges -->
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ event.title }}</h1>
+            <span class="badge bg-{{ 'info' if event.event_type=='public' else 'warning' }}">{{ 'Publik' if event.event_type=='public' else 'Private' }}</span>
+            <span class="pace-badge pace-{{ event.pace }}">{{ {'easy':'Mudah / Easy','moderate':'Sedang / Moderate','hard':'Berat / Hard','race':'Balap / Race'}.get(event.pace, event.pace) }}</span>
+            {% if event.ticket_price and event.ticket_price > 0 %}
+            <span class="badge bg-warning text-dark">Rp {{ event.ticket_price|price }}</span>
+            {% else %}
+            <span class="badge bg-success">Gratis</span>
+            {% endif %}
+            {% if current_user.is_authenticated and participation_status == "pending" %}
+            <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Tunggu Approval</span>
+            {% elif current_user.is_authenticated and participation_status == "approved" %}
+            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Approved</span>
+            {% elif current_user.is_authenticated and participation_status == "rejected" %}
+            <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Ditolak</span>
+            {% endif %}
+        </div>
+
+        <!-- Event Info Cards -->
+        <div class="row g-2 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card bg-white border text-center p-2 shadow-sm">
+                    <small class="text-secondary">Tanggal</small>
+                    <strong>{{ event.start_date.strftime('%d %b %Y') if event.start_date else 'TBA' }}</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card bg-white border text-center p-2 shadow-sm">
+                    <small class="text-secondary">Waktu</small>
+                    <strong>{{ event.start_date.strftime('%H:%M') if event.start_date else 'TBA' }}</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card bg-white border text-center p-2 shadow-sm">
+                    <small class="text-secondary">Jarak</small>
+                    <strong>{{ '%.1f'|format(event.distance_km|float) if event.distance_km else 'TBA' }} km</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card bg-white border text-center p-2 shadow-sm">
+                    <small class="text-secondary">Peserta</small>
+                    <strong>{{ event.participant_count }}/{{ event.max_participants|default('∞') }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Location -->
+        <div class="mb-3">
+            <p class="mb-1"><i class="bi bi-geo-alt text-danger me-1"></i><strong>{{ event.city or 'TBA' }}</strong></p>
+            <i class="bi bi-flag-fill text-danger me-1"></i>
+            <strong>Start: {{ event.start_location or 'TBA' }}</strong>
+            {% if event.finish_coordinate %}
+            <span class="text-secondary ms-2">→ Finish: {{ event.finish_coordinate }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Description -->
+        <div class="mb-4">
+            <h5 class="mb-2">Deskripsi</h5>
+            <div class="text-light-emphasis" style="white-space:pre-wrap">{{ event.description }}</div>
+        </div>
+
+        <!-- GPX Download -->
+        {% if event.gpx_file %}
+        <div class="mb-4">
+            <a href="{{ event.gpx_file }}" class="btn btn-outline-success" download>
+                <i class="bi bi-download me-1"></i>Download GPX Rute
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Checkpoints Map -->
+        {% if event.checkpoints %}
+        <h5 class="mb-3"><i class="bi bi-pin-map-fill me-2 text-success"></i>Checkpoints</h5>
+        <div id="map" class="map-container" data-lat="{{ event.checkpoints[0].lat if event.checkpoints else -6.2 }}" data-lng="{{ event.checkpoints[0].lng if event.checkpoints else 106.8 }}" data-zoom="12" data-markers='{{ event.checkpoints|tojson if event.checkpoints is iterable else "[]" }}'></div>
+        {% endif %}
+
+        <!-- Photo Gallery -->
+        {% if event.photos %}
+        <h5 class="mt-4 mb-3"><i class="bi bi-images me-2 text-success"></i>Galeri Foto</h5>
+        <div class="row g-2">
+            {% for photo in event.photos[:10] %}
+            <div class="col-6 col-md-4">
+                <img src="{{ photo.photo_url }}" class="w-100 rounded" style="height:150px;object-fit:cover" alt="Foto Event">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- RSVP / Cancel -->
+        <div class="card bg-dark border-secondary mb-3 sticky-top" style="top:80px;z-index:10">
+            <div class="card-body text-center">
+                {% if current_user.is_authenticated %}
+                    {% if participation_status == "approved" %}
+                    <form method="POST" action="{{ url_for('event.cancel_registration', event_id=event.id) }}">
+                        <button type="submit" class="btn btn-outline-danger w-100 mb-2" onclick="return confirm('Batalkan pendaftaran?')">
+                            <i class="bi bi-x-circle me-1"></i>Batalkan Pendaftaran
+                        </button>
+                    </form>
+                    {% elif participation_status == "pending" %}
+                    <div class="alert alert-warning small mb-2">
+                        <i class="bi bi-clock me-1"></i>Menunggu persetujuan pembuat event
+                    </div>
+                    <form method="POST" action="{{ url_for('event.cancel_registration', event_id=event.id) }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Batalkan pendaftaran?')">
+                            <i class="bi bi-x-circle me-1"></i>Batalkan Pengajuan
+                        </button>
+                    </form>
+                    {% elif participation_status == "rejected" %}
+                    <div class="alert alert-danger small mb-2">
+                        <i class="bi bi-x-circle me-1"></i>Pendaftaran ditolak oleh pembuat event
+                    </div>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('event.register_event', event_id=event.id) }}">
+                        <button type="submit" class="btn btn-gowesan w-100 mb-2" {% if event.max_participants and event.participant_count >= event.max_participants %}disabled{% endif %}>
+                            <i class="bi bi-person-plus me-1"></i>Daftar Event
+                        </button>
+                        {% if event.max_participants and event.participant_count >= event.max_participants %}
+                        <small class="text-danger d-block mt-1">Event sudah penuh</small>
+                        {% endif %}
+                    </form>
+                    {% endif %}
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-gowesan w-100 mb-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Daftar
+                </a>
+                {% endif %}
+
+                <!-- Check-in Form -->
+                {% if current_user.is_authenticated and is_registered and not checked_in is defined %}
+                <hr class="border-secondary">
+                <h6 class="small text-secondary mb-2">Check-in Peserta</h6>
+                <form method="POST" action="{{ url_for('event.checkin', event_id=event.id) }}" class="text-start">
+                    <div class="mb-2">
+                        <input type="number" step="any" name="lat" id="checkin-lat" class="form-control form-control-sm bg-dark text-white border-secondary mb-1" placeholder="Latitude" required>
+                        <input type="number" step="any" name="lng" id="checkin-lng" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Longitude" required>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-light w-100 mb-2 get-location-btn" data-lat-target="checkin-lat" data-lng-target="checkin-lng">
+                        <i class="bi bi-geo-alt me-1"></i>Dapatkan Lokasi
+                    </button>
+                    <button type="submit" class="btn btn-sm btn-gowesan w-100"><i class="bi bi-check2-circle me-1"></i>Check-in Peserta</button>
+                </form>
+                {% elif checked_in is defined and checked_in %}
+                <div class="alert alert-success small mt-2 mb-0"><i class="bi bi-check-circle me-1"></i>Anda sudah check-in!</div>
+                {% endif %}
+
+                <!-- Rating -->
+                {% if current_user.is_authenticated and is_registered %}
+                <hr class="border-secondary">
+                <h6 class="small text-secondary mb-2">Beri Rating</h6>
+                <form method="POST" action="{{ url_for('event.rate_event', event_id=event.id) }}">
+                    <div class="star-rating mb-2 justify-content-center">
+                        {% for i in range(5, 0, -1) %}
+                        <input type="radio" name="rating" value="{{ i }}" id="star{{ i }}" {% if user_rating is defined and user_rating == i %}checked{% endif %}>
+                        <label for="star{{ i }}" title="{{ i }} bintang"><i class="bi bi-star-fill"></i></label>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-light w-100">Kirim Rating</button>
+                </form>
+                {% endif %}
+
+                {% if current_user.is_authenticated and event.creator_id == current_user.id %}
+                <hr class="border-secondary">
+                <a href="{{ url_for('event.event_participants', event_id=event.id) }}" class="btn btn-outline-info btn-sm w-100">
+                    <i class="bi bi-people me-1"></i>Kelola Peserta
+                    {% if event.pending_count > 0 %}<span class="badge bg-warning text-dark ms-1">{{ event.pending_count }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('event.edit_event', event_id=event.id) }}" class="btn btn-outline-light btn-sm w-100 mt-1">
+                    <i class="bi bi-pencil me-1"></i>Edit Event
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Like/Dislike & Share -->
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-body">
+                <div class="d-flex gap-2 mb-3">
+                    <button class="btn btn-sm btn-outline-light like-toggle {% if event.user_vote == 'like' %}liked{% endif %}"
+                            data-entity-type="event" data-entity-id="{{ event.id }}" data-vote="like">
+                        <i class="bi bi-hand-thumbs-up me-1"></i>
+                        <span id="like-count-event-{{ event.id }}">{{ event.likes|default(0) }}</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-light like-toggle {% if event.user_vote == 'dislike' %}disliked{% endif %}"
+                            data-entity-type="event" data-entity-id="{{ event.id }}" data-vote="dislike">
+                        <i class="bi bi-hand-thumbs-down me-1"></i>
+                        <span id="dislike-count-event-{{ event.id }}">{{ event.dislikes|default(0) }}</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="modal" data-bs-target="#reportModal"
+                            data-report-type="event" data-report-id="{{ event.id }}">
+                        <i class="bi bi-flag me-1"></i>Laporkan
+                    </button>
+                </div>
+
+                <small class="text-secondary d-block mb-1">Bagikan:</small>
+                <div class="d-flex gap-2">
+                    <a href="https://wa.me/?text={{ (event.title + ' - ' + app_url + url_for('event.detail_event', event_id=event.id))|urlencode }}" target="_blank" class="share-btn share-wa" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                    <a href="https://t.me/share/url?url={{ (app_url + url_for('event.detail_event', event_id=event.id))|urlencode }}&text={{ event.title|urlencode }}" target="_blank" class="share-btn share-tg" title="Telegram"><i class="bi bi-telegram"></i></a>
+                    <a href="https://facebook.com/sharer/sharer.php?u={{ (app_url + url_for('event.detail_event', event_id=event.id))|urlencode }}" target="_blank" class="share-btn share-fb" title="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="https://twitter.com/intent/tweet?url={{ (app_url + url_for('event.detail_event', event_id=event.id))|urlencode }}&text={{ event.title|urlencode }}" target="_blank" class="share-btn share-tw" title="Twitter"><i class="bi bi-twitter"></i></a>
+                    <span class="share-btn share-copy" data-url="{{ app_url + url_for('event.detail_event', event_id=event.id) }}" title="Salin Link"><i class="bi bi-link-45deg"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade report-modal" id="reportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-flag-fill text-danger me-2"></i>Laporkan Konten</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" onsubmit="return submitReport(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="report-type" name="report_type">
+                    <input type="hidden" id="report-target-id" name="target_id">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Pelapor</label>
+                        <input type="text" name="reporter_name" class="form-control bg-dark text-white border-secondary" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kontak</label>
+                        <input type="text" name="contact" class="form-control bg-dark text-white border-secondary" required placeholder="Email atau nomor WA">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deskripsi Laporan</label>
+                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-send me-1"></i>Kirim Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function submitReport(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = new FormData(form);
+    const reportType = data.get('report_type');
+    const targetId = data.get('target_id');
+    const url = '/' + reportType + 's/api/' + reportType + 's/' + targetId + '/report';
+    fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            reporter_name: data.get('reporter_name'),
+            contact: data.get('contact'),
+            description: data.get('description')
+        })
+    }).then(r => r.json()).then(d => {
+        alert(d.message || 'Laporan terkirim. Terima kasih!');
+        bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide();
+    }).catch(err => {
+        alert('Gagal mengirim laporan. Coba lagi.');
+    });
+    return false;
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+{% if event.checkpoints %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Map already initialized by app.js
+    // Additional checkpoint styling can go here
+});
+</script>
+{% endif %}
+{% endblock %}

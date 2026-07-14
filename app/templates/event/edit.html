@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Edit Event — {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('event.detail_event', event_id=event.id) }}" class="text-decoration-none">{{ event.title }}</a></li>
+                <li class="breadcrumb-item active">Edit Event</li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-1"><i class="bi bi-pencil me-2 text-warning"></i>Edit Event</h1>
+        <p class="text-secondary small mb-4">Perbarui informasi event Anda.</p>
+
+        <form method="POST" action="{{ url_for('event.edit_event', event_id=event.id) }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('edit-event-submit');if(b)b.disabled=true;b.innerHTML='<span class=spinner-border spinner-border-sm></span> Menyimpan...'">
+            <div class="card shadow-sm border mb-3">
+                <div class="card-body">
+                    <!-- Poster -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Poster / Flyer</label>
+                        {% if event.poster_url %}
+                        <div class="mb-2">
+                            <label for="poster-upload" style="cursor:pointer">
+                                <img src="{{ event.poster_url }}" alt="Poster" style="max-height:150px;border-radius:8px;" class="border" title="Klik untuk ganti gambar">
+                            </label>
+                        </div>
+                        {% endif %}
+                        <input type="file" name="poster" id="poster-upload" accept="image/*" style="display:none" onchange="previewPoster(this)">
+                        <small class="text-secondary d-block">Klik gambar di atas untuk mengganti poster.</small>
+                    </div>
+
+                    <!-- Additional Photos -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Foto Tambahan (maks 3)</label>
+                        <div class="d-flex flex-wrap gap-2 mb-2" id="edit-photos-container">
+                            {% for p in event.photos %}
+                            <div class="position-relative">
+                                <label for="photos-upload" style="cursor:pointer">
+                                    <img src="{{ p.photo_url }}" alt="Foto event" style="width:100px;height:75px;object-fit:cover;border-radius:6px;" class="border" title="Klik untuk ganti">
+                                </label>
+                            </div>
+                            {% endfor %}
+                            {% if not event.photos %}
+                            <label for="photos-upload" class="d-flex align-items-center justify-content-center" style="width:100px;height:75px;border:2px dashed #ccc;border-radius:6px;cursor:pointer">
+                                <i class="bi bi-plus-circle text-secondary fs-3"></i>
+                            </label>
+                            {% endif %}
+                        </div>
+                        <input type="file" name="photos" id="photos-upload" accept="image/*" multiple style="display:none" onchange="previewPhotos(this)">
+                        <small class="text-secondary d-block">Klik gambar untuk mengganti.</small>
+                    </div>
+
+                    <!-- Title -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Judul Event <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required value="{{ event.title }}">
+                    </div>
+
+                    <!-- City -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Kota <span class="text-danger">*</span></label>
+                        <input type="text" name="city" class="form-control autocomplete-kota" required value="{{ event.city or '' }}" placeholder="Contoh: Bogor, Jakarta, Bandung">
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Deskripsi</label>
+                        <textarea name="description" class="form-control" rows="4">{{ event.description or '' }}</textarea>
+                    </div>
+
+                    <!-- Type + Pace + Route -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Tipe Event</label>
+                            <select name="event_type" class="form-select">
+                                <option value="public" {% if event.event_type == 'public' %}selected{% endif %}>🌍 Publik — semua orang bisa ikut</option>
+                                <option value="private" {% if event.event_type == 'community' or event.event_type == 'private' %}selected{% endif %}>🔒 Private — hanya dengan link/undangan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Pace</label>
+                            <select name="pace" class="form-select">
+                                <option value="easy" {% if event.pace == 'easy' %}selected{% endif %}>🚶 Mudah / Easy</option>
+                                <option value="moderate" {% if event.pace == 'moderate' or not event.pace %}selected{% endif %}>🚴 Sedang / Moderate</option>
+                                <option value="hard" {% if event.pace == 'hard' %}selected{% endif %}>💪 Berat / Hard</option>
+                                <option value="race" {% if event.pace == 'race' %}selected{% endif %}>🏁 Balap / Race</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Nama Rute</label>
+                            <input type="text" name="route_name" class="form-control" value="{{ event.route_name or '' }}" placeholder="e.g. CFD Sudirman - Senayan">
+                        </div>
+                    </div>
+
+                    <!-- Distance -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Jarak (km)</label>
+                        <input type="number" step="0.1" min="0" name="distance_km" class="form-control" value="{{ event.distance_km or '' }}" placeholder="e.g. 35.5">
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Mulai <span class="text-danger">*</span></label>
+                            <input type="date" name="start_date" class="form-control" required value="{{ event.start_date.strftime('%Y-%m-%d') if event.start_date else '' }}" onchange="syncEndDate(this)">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-medium">Jam</label>
+                            <input type="time" name="start_time" class="form-control" value="{{ event.start_date.strftime('%H:%M') if event.start_date else '06:00' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Selesai <small class="text-secondary fw-normal">(sampai selesai)</small></label>
+                            <input type="date" name="end_date" class="form-control" value="{{ event.end_date.strftime('%Y-%m-%d') if event.end_date else (event.start_date.strftime('%Y-%m-%d') if event.start_date else '') }}">
+                        </div>
+                    </div>
+
+                    <!-- Location Start -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Lokasi Mulai</label>
+                            <input type="text" name="start_location" class="form-control" value="{{ event.start_location or '' }}" placeholder="e.g. Bundaran HI, Jakarta" id="start-location" oninput="editSyncLocation(this)">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Link Google Maps Start</label>
+                            <input type="url" name="gmaps_start" class="form-control" value="{{ event.gmaps_start or '' }}" placeholder="https://maps.app.goo.gl/..." id="gmaps-start" oninput="editSyncGmaps(this)">
+                        </div>
+                    </div>
+
+                    <!-- Location Finish -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Lokasi Finish</label>
+                            <input type="text" name="finish_location" class="form-control" value="{{ event.finish_location or event.start_location or '' }}" placeholder="e.g. Monas, Jakarta" id="finish-location">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Link Google Maps Finish</label>
+                            <input type="url" name="gmaps_end" class="form-control" value="{{ event.gmaps_end or event.gmaps_start or '' }}" placeholder="https://maps.app.goo.gl/..." id="gmaps-end">
+                        </div>
+                    </div>
+                    </div>
+
+                    <!-- Max Participants + Price -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Maks Peserta</label>
+                            <input type="number" min="0" name="max_participants" class="form-control" value="{{ event.max_participants or '' }}" placeholder="Kosongkan jika tidak terbatas">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Biaya Tiket (Rp)</label>
+                            <input type="number" min="0" step="1000" name="ticket_price" class="form-control" value="{{ event.ticket_price or 0 }}">
+                        </div>
+                    </div>
+
+                    <!-- GPX Upload -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">GPX Rute</label>
+                        {% if event.route_gpx %}
+                        <div class="mb-1"><small class="text-secondary">File GPX sudah ada. Upload baru untuk mengganti.</small></div>
+                        {% endif %}
+                        <input type="file" name="gpx_file" class="form-control" accept=".gpx">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-between mb-4">
+                <a href="{{ url_for('event.detail_event', event_id=event.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Batal
+                </a>
+                <button type="submit" id="edit-event-submit" class="btn btn-dark">
+                    <i class="bi bi-check-lg me-1"></i>Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function syncEndDate(el) {
+    var endEl = document.querySelector('[name="end_date"]');
+    if (endEl && el && el.value) {
+        endEl.value = el.value;
+    }
+}
+function editSyncLocation(el) {
+    var finish = document.getElementById('finish-location');
+    if (finish && el) {
+        finish.value = el.value;
+    }
+}
+function editSyncGmaps(el) {
+    var end = document.getElementById('gmaps-end');
+    if (end && el) {
+        end.value = el.value;
+    }
+}
+function previewPoster(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var img = document.querySelector('label[for="poster-upload"] img');
+            if (img) img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+function previewPhotos(input) {
+    if (input.files) {
+        var container = document.getElementById('edit-photos-container');
+        container.innerHTML = '';
+        for (var i = 0; i < Math.min(input.files.length, 3); i++) {
+            (function(file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var div = document.createElement('div');
+                    div.className = 'position-relative';
+                    div.innerHTML = '<label style="cursor:pointer"><img src="' + e.target.result + '" style="width:100px;height:75px;object-fit:cover;border-radius:6px;" class="border" title="Foto baru"></label>';
+                    container.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            })(input.files[i]);
+        }
+    }
+}
+</script>
+{% endblock %}

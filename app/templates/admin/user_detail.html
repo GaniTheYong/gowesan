@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ user.display_name }} — Detail User{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-person me-2 text-info"></i>{{ user.display_name }}</h1>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Kembali
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body text-center">
+                {% if user.avatar_url %}
+                <img src="{{ user.avatar_url }}" class="rounded-circle mb-3" style="width:120px;height:120px;object-fit:cover" alt="Avatar">
+                {% else %}
+                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto mb-3" style="width:120px;height:120px;">
+                    <i class="bi bi-person display-4 text-dark"></i>
+                </div>
+                {% endif %}
+                <h5>{{ user.display_name }}</h5>
+                <code class="text-secondary">@{{ user.username }}</code>
+                <div class="mt-2">
+                    {% if user.is_admin %}
+                    <span class="badge bg-danger">Admin</span>
+                    {% endif %}
+                    {% if user.is_banned %}
+                    <span class="badge bg-danger">BANNED</span>
+                    {% endif %}
+                    {% if user.is_contributor %}
+                    <span class="badge bg-info">Kontributor</span>
+                    {% endif %}
+                    {% if user.phone_verified %}
+                    <span class="badge bg-success">WA Verified</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h6 class="mb-0">Info User</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-dark table-borderless mb-0">
+                    <tr>
+                        <td class="text-secondary" style="width:140px">Nama</td>
+                        <td>{{ user.display_name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Username</td>
+                        <td><code>{{ user.username }}</code></td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Email</td>
+                        <td>{{ user.email or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Phone</td>
+                        <td>{{ user.phone or '-' }} {% if user.phone_verified %}<span class="badge bg-success small">Terverifikasi</span>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Kota</td>
+                        <td>{{ user.city or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Tipe Sepeda</td>
+                        <td>{{ user.bike_type or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Bio</td>
+                        <td>{{ user.bio or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Tanggal Daftar</td>
+                        <td>{{ user.created_at.strftime('%d %b %Y %H:%M') if user.created_at else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Last Login</td>
+                        <td>{{ user.last_login.strftime('%d %b %Y %H:%M') if user.last_login else '-' }}</td>
+                    </tr>
+                </table>
+
+                <hr class="border-secondary">
+                <h6 class="mb-3">Auto Approve</h6>
+                <div class="d-flex gap-2 flex-wrap">
+                    <span class="badge bg-{{ 'success' if user.auto_approve_articles else 'secondary' }} fs-6 p-2">Artikel: {{ 'ON' if user.auto_approve_articles else 'OFF' }}</span>
+                    <span class="badge bg-{{ 'success' if user.auto_approve_places else 'secondary' }} fs-6 p-2">Tempat: {{ 'ON' if user.auto_approve_places else 'OFF' }}</span>
+                    <span class="badge bg-{{ 'success' if user.auto_approve_listings else 'secondary' }} fs-6 p-2">Dagangan: {{ 'ON' if user.auto_approve_listings else 'OFF' }}</span>
+                    <span class="badge bg-{{ 'success' if user.auto_approve_events else 'secondary' }} fs-6 p-2">Event: {{ 'ON' if user.auto_approve_events else 'OFF' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

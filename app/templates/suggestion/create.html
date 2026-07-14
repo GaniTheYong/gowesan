@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Saran — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:600px">
+    <h4 class="fw-bold mb-1"><i class="bi bi-chat-dots me-2"></i>Saran</h4>
+    <p class="text-secondary small mb-4">Sampaikan ide, Fitur, masukan, atau keluhan Anda untuk kemajuan Gowesan.</p>
+
+    <form method="POST" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Mengirim...'">
+        <div class="mb-3">
+            <label class="form-label small">Nama <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" value="{{ name }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label small">Deskripsi Saran <span class="text-danger">*</span></label>
+            <textarea name="description" class="form-control" rows="4" placeholder="Tulis saran, ide, atau masukan Anda di sini..." required></textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label small">Foto (opsional)</label>
+            <input type="file" name="photo" class="form-control" accept="image/*">
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small">Kota</label>
+                <input type="text" name="city" class="form-control" placeholder="Contoh: Jakarta">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small">Nomor WA (opsional)</label>
+                <input type="text" name="wa_number" class="form-control" placeholder="0812xxxx">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-gowesan w-100"><i class="bi bi-send me-1"></i>Kirim Saran</button>
+    </form>
+
+    <div class="text-center mt-4">
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-house me-1"></i>Kembali ke Beranda</a>
+    </div>
+</div>
+{% endblock %}

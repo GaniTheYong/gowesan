@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Tambah Tempat{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('place.list_places') }}" class="text-decoration-none">Tempat</a></li>
+                <li class="breadcrumb-item active">Tambah Tempat</li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-4"><i class="bi bi-geo-alt-fill me-2 text-success"></i>Tambah Tempat Baru</h1>
+
+        <form method="POST" action="{{ url_for('place.create_place') }}" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Menyimpan...'">
+            <div class="card bg-dark border-secondary mb-3">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Judul Tempat <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control bg-dark text-white border-secondary" required placeholder="Contoh: Warung Kopi Puncak">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Deskripsi <span class="text-danger">*</span></label>
+                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="4" required placeholder="Deskripsikan tempat ini — suasana, fasilitas, menu favorit, tips parkir, dll."></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Kategori <span class="text-danger">*</span></label>
+                            <select name="category" class="form-select bg-dark text-white border-secondary" required>
+                                <option value="">-- Pilih Kategori --</option>
+                                <option value="spotted">Spotted (Tempat Foto)</option>
+                                <option value="cafe">Cafe / Tempat Nongkrong</option>
+                                <option value="bengkel">Bengkel Sepeda</option>
+                                <option value="homestay">Homestay / Penginapan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Kota <span class="text-danger">*</span></label>
+                            <input type="text" name="place_city" class="form-control bg-dark text-white border-secondary autocomplete-kota" placeholder="Ketik 3 huruf..." autocomplete="off" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Provinsi</label>
+                            <input type="text" name="place_province" class="form-control bg-dark text-white border-secondary autocomplete-provinsi" placeholder="Ketik 3 huruf..." autocomplete="off">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Alamat</label>
+                            <input type="text" name="address" class="form-control bg-dark text-white border-secondary" placeholder="Jl. Raya Puncak No. 123">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Latitude <span class="text-danger">*</span></label>
+                            <input type="number" step="any" name="lat" class="form-control bg-dark text-white border-secondary" required placeholder="-6.200000">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Longitude <span class="text-danger">*</span></label>
+                            <input type="number" step="any" name="lng" class="form-control bg-dark text-white border-secondary" required placeholder="106.800000">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Google Maps URL</label>
+                        <input type="url" name="google_maps_url" class="form-control bg-dark text-white border-secondary" placeholder="https://maps.google.com/...">
+                        <small class="text-secondary">Link Google Maps tempat ini (opsional).</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Foto Tempat</label>
+                        <input type="file" name="photos" class="form-control bg-dark text-white border-secondary" accept="image/*" multiple>
+                        <small class="text-secondary">Upload foto tempat. Bisa multiple.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-light">Batal</a>
+                <button type="submit" class="btn btn-gowesan"><i class="bi bi-check-lg me-1"></i>Simpan Tempat</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

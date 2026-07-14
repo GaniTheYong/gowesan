@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Tempat Bagus - Ramah Pesepeda{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Tempat Bagus - Ramah Pesepeda</h4>
+    <div class="d-flex gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-outline-dark active" id="view-grid" onclick="setView('grid')">
+                <i class="bi bi-grid-3x3-gap"></i>
+            </button>
+            <button type="button" class="btn btn-outline-dark" id="view-list" onclick="setView('list')">
+                <i class="bi bi-list-ul"></i>
+            </button>
+            <button type="button" class="btn btn-outline-dark" id="view-map" onclick="setView('map')">
+                <i class="bi bi-map"></i>
+            </button>
+        </div>
+        <a href="{{ url_for('place.create_place') }}" class="btn btn-dark btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Tambah Tempat
+        </a>
+    </div>
+</div>
+
+<p class="mb-3"><i class="bi bi-exclamation-triangle me-1 text-warning"></i>Tempat nongkrong, cafe, bengkel, dan spot cycling favorit pesepeda.</p>
+
+<!-- Filters -->
+<form method="GET" action="{{ url_for('place.list_places') }}" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <input type="text" name="location" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ request.args.get('location', '') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
+    </div>
+    <div class="col-md-4">
+        <select name="category" class="form-select form-select-sm">
+            <option value="">Semua Kategori</option>
+            {% for c in categories %}
+            <option value="{{ c }}" {% if request.args.get('category') == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-dark btn-sm w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </div>
+</form>
+
+<!-- Map View -->
+<div id="view-map-container" style="display:none">
+    <div id="map" class="map-container" data-zoom="5" data-markers='{{ places_data|tojson if places_data else "[]" }}'></div>
+</div>
+
+{% if all_places is not none %}
+<!-- Fallback: no results in searched city -->
+<div class="text-center py-4">
+    <p class="text-warning fw-bold mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Belum ada yang ngisi Tempat Bagus di kota {{ searched_city }} ini. Silahkan <a href="{{ url_for('auth.login') }}" class="text-primary fw-bold">login</a> untuk membuat Tempat Bagus.</p>
+</div>
+<h5 class="fw-bold mt-4 mb-3">Tempat Bagus yang saat ini ada:</h5>
+
+<!-- Grid View (fallback) -->
+<div id="view-grid-container">
+    <div class="row g-3">
+        {% for place in all_places %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('place.detail_place', place_id=place.id) }}">
+                {% if place.photos %}
+                <img src="{{ place.photos[0].photo_url }}" class="card-img-top" style="height:180px;object-fit:cover" alt="{{ place.title }}">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center" style="height:180px">
+                    <i class="bi bi-geo-alt text-secondary fs-1"></i>
+                </div>
+                {% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate">
+                        <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-dark text-decoration-none">{{ place.title }}</a>
+                    </h6>
+                    <p class="small text-secondary mb-1 text-truncate">
+                        <i class="bi bi-geo-alt me-1"></i>{{ place.city or place.address or 'Indonesia' }}
+                    </p>
+                    <div>
+                        <span class="badge bg-light text-dark small">{{ place.category }}</span>
+                        {% if place.avg_rating %}
+                        <span class="small text-warning ms-1">
+                            <i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- List View (fallback) -->
+<div id="view-list-container" style="display:none">
+    {% for place in all_places %}
+    <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-decoration-none">
+        <div class="card border mb-2 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-2">
+                {% if place.photos %}
+                <img src="{{ place.photos[0].photo_url }}" style="width:60px;height:60px;object-fit:cover;border-radius:8px" alt="{{ place.title }}">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center rounded" style="width:60px;height:60px">
+                    <i class="bi bi-geo-alt fs-4 text-secondary"></i>
+                </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                    <h6 class="mb-0 text-dark">{{ place.title }}</h6>
+                    <small class="text-secondary">{{ place.category }} &middot; {{ place.city or place.address or 'Indonesia' }}</small>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- Normal listing -->
+<div id="view-grid-container">
+    <div class="row g-3">
+        {% for place in places.items %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('place.detail_place', place_id=place.id) }}">
+                {% if place.photos %}
+                <img src="{{ place.photos[0].photo_url }}" class="card-img-top" style="height:180px;object-fit:cover" alt="{{ place.title }}">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center" style="height:180px">
+                    <i class="bi bi-geo-alt text-secondary fs-1"></i>
+                </div>
+                {% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate">
+                        <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-dark text-decoration-none">{{ place.title }}</a>
+                    </h6>
+                    <p class="small text-secondary mb-1 text-truncate">
+                        <i class="bi bi-geo-alt me-1"></i>{{ place.city or place.address or place.province or 'Indonesia' }}
+                    </p>
+                    <div>
+                        <span class="badge bg-light text-dark small">{{ place.category }}</span>
+                        {% if place.avg_rating %}
+                        <span class="small text-warning ms-1">
+                            <i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 text-secondary">
+            <i class="bi bi-geo-alt display-3"></i>
+            <p>Belum ada tempat.</p>
+            <a href="{{ url_for('place.create_place') }}" class="btn btn-dark btn-sm">Tambah Tempat Pertama</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- List View -->
+<div id="view-list-container" style="display:none">
+    {% for place in places.items %}
+    <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-decoration-none">
+        <div class="card border mb-2 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-2">
+                {% if place.photos %}
+                <img src="{{ place.photos[0].photo_url }}" style="width:60px;height:60px;object-fit:cover;border-radius:8px" alt="{{ place.title }}">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center rounded" style="width:60px;height:60px">
+                    <i class="bi bi-geo-alt fs-4 text-secondary"></i>
+                </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                    <h6 class="mb-0 text-dark">{{ place.title }}</h6>
+                    <small class="text-secondary">{{ place.category }} &middot; {{ place.city or place.address or place.province or 'Indonesia' }}</small>
+                </div>
+                <i class="bi bi-chevron-right text-secondary"></i>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setView(view) {
+    document.getElementById('view-grid-container').style.display = view === 'grid' ? '' : 'none';
+    document.getElementById('view-list-container').style.display = view === 'list' ? '' : 'none';
+    document.getElementById('view-map-container').style.display = view === 'map' ? '' : 'none';
+
+    document.getElementById('view-grid').classList.toggle('active', view === 'grid');
+    document.getElementById('view-list').classList.toggle('active', view === 'list');
+    document.getElementById('view-map').classList.toggle('active', view === 'map');
+
+    if (view === 'map' && window.gowesanMap) {
+        window.gowesanMap.invalidateSize();
+    }
+}
+</script>
+{% endblock %}

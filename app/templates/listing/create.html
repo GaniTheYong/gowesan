@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Buat Listing{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h4 class="fw-bold mb-3">Buat Listing Baru</h4>
+        <p class="text-warning small mb-4"><i class="bi bi-exclamation-triangle me-1"></i>Listing akan disimpan sebagai draft. Publish dari dashboard untuk melanjutkan.</p>
+
+        {% if not current_user.phone %}
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Untuk membuat listing, Anda perlu verifikasi WhatsApp <strong>dan</strong> upload foto profil. <a href="{{ url_for('auth.profile') }}">Lengkapi di profil</a>.</div>
+        {% else %}
+        <form method="POST" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Menyimpan...'">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">1. Upload Foto (max 4)</h6>
+                    <!-- Preview area — klik langsung buka folder -->
+                    <div id="preview-listing-photos" class="article-upload-preview article-upload-preview--4col" onclick="var inp=document.getElementById('listing-photos-input');if(inp)inp.click();" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('listing-photos-input');if(inp)inp.click();}" role="button" tabindex="0" aria-label="Pilih foto listing">
+                        <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="listing-preview-placeholder">
+                            <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                        </div>
+                    </div>
+                    <input type="file" name="photos" id="listing-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-listing-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                    <div class="form-text mt-1">Pilih maks 4 foto sekaligus. Foto pertama = foto utama. Klik area foto untuk mengganti.</div>
+                </div>
+            </div>
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">2. Upload Video (opsional, max 1, 30 detik)</h6>
+                    <input type="file" name="video" class="form-control" accept="video/*">
+                </div>
+            </div>
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">3. Detail Barang</h6>
+                    <div class="mb-3"><label class="form-label small">Judul</label><input type="text" name="title" class="form-control" required maxlength="200"></div>
+                    <div class="mb-3"><label class="form-label small">Deskripsi</label><textarea name="description" class="form-control" rows="4"></textarea><div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Buatlah keterangan yang detil agar calon pembeli bisa tahu persis barang yang dijual. Jika barang bekas, informasikan kecacatan barang jika ada, dan beri tahu alasan jual agar pembeli paham.</div></div>
+                    <div class="row g-2">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small">Kondisi</label>
+                            <select name="condition" class="form-select">{% for c in conditions %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small">Kategori</label>
+                            <select name="category" class="form-select">{% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small">Kota</label>
+                            <input type="text" name="location" class="form-control autocomplete-kota" placeholder="Ketik 3 huruf..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="mb-3"><label class="form-label small">Link Toko Online (opsional)</label><input type="url" name="online_store_url" class="form-control" placeholder="https://tokopedia.com/..."></div>
+                    <div class="mb-3"><label class="form-label small">Perkiraan Harga Jual</label><input type="number" name="price" class="form-control" required placeholder="500000"><div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Akan terjadi komunikasi Anda dan calon pembeli lewat WA tentang harga, cara kirim, dan lainnya.</div></div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-dark"><i class="bi bi-save me-1"></i>Simpan ke Draft</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Simpan & restore scroll position setelah save draft
+(function() {
+    const key = 'listing_create_scroll';
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+        const y = parseInt(saved, 10);
+        if (!isNaN(y)) {
+            // restore setelah render selesai
+            requestAnimationFrame(() => window.scrollTo(0, y));
+        }
+        sessionStorage.removeItem(key);
+    }
+
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function() {
+            sessionStorage.setItem(key, String(window.scrollY));
+        });
+    }
+})();
+</script>
+{% endblock %}

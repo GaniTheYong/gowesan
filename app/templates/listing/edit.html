@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% block title %}Edit Listing{% endblock %}{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8"><h4 class="fw-bold mb-3">Edit Listing</h4>
+<form method="POST" enctype="multipart/form-data">
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h6 class="fw-bold mb-3">Foto (max 4) <small class="text-secondary fw-normal">— klik untuk pilih foto utama</small></h6>
+        {% if listing.photos %}
+        <div class="row g-2 mb-3" id="existing-photos">
+        {% for p in listing.photos %}
+            <div class="col-3 position-relative photo-thumb" data-photo-id="{{ p.id }}">
+                <img src="{{ p.photo_url }}" class="img-fluid rounded w-100" style="height:80px;object-fit:cover;cursor:pointer" onclick="selectPrimary('{{ p.id }}')" title="Klik untuk jadikan foto utama">
+                {% if p.is_primary or (loop.first and not listing.photos|selectattr('is_primary','equalto',true)|list) %}
+                <span class="position-absolute top-0 start-0 badge bg-warning text-dark small m-1" id="badge-{{ p.id }}"><i class="bi bi-star-fill me-1"></i>Utama</span>
+                {% else %}
+                <span class="position-absolute top-0 start-0 badge bg-dark text-light small m-1 d-none" id="badge-{{ p.id }}"><i class="bi bi-star-fill me-1"></i>Utama</span>
+                {% endif %}
+                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle" style="width:24px;height:24px;padding:0;line-height:1;font-size:12px" onclick="removePhoto(this,'{{ p.id }}')" title="Hapus foto">✕</button>
+            </div>
+        {% endfor %}
+        </div>
+        <input type="hidden" name="primary_photo" id="primary-photo-input" value="{{ (listing.photos|selectattr('is_primary','equalto',true)|first).id if (listing.photos|selectattr('is_primary','equalto',true)|list) else listing.photos[0].id }}">
+        <div id="removed-photos"></div>
+        {% endif %}
+        <div id="preview-listing-photos" class="article-upload-preview article-upload-preview--4col mb-2" onclick="var inp=document.getElementById('listing-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('listing-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Tambah foto listing">
+            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="listing-preview-placeholder">
+                <div><i class="bi bi-plus-circle fs-1 d-block mb-1"></i>Tambah foto — klik di sini</div>
+            </div>
+        </div>
+        <input type="file" name="photos" id="listing-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-listing-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+        <div class="form-text small">Hapus foto yang ingin diganti, lalu upload foto baru.</div>
+    </div></div>
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h6 class="fw-bold mb-3">Detail</h6>
+        <div class="mb-3"><label class="form-label small">Judul</label><input type="text" name="title" class="form-control" value="{{ listing.title }}" required></div>
+        <div class="mb-3"><label class="form-label small">Deskripsi</label><textarea name="description" class="form-control" rows="4">{{ listing.description or '' }}</textarea></div>
+        <div class="row g-2">
+            <div class="col-md-4 mb-3"><label class="form-label small">Kondisi</label><select name="condition" class="form-select">{% for c in conditions %}<option value="{{ c }}" {{ 'selected' if listing.condition==c }}>{{ c }}</option>{% endfor %}</select></div>
+            <div class="col-md-4 mb-3"><label class="form-label small">Kategori</label><select name="category" class="form-select">{% for c in categories %}<option value="{{ c }}" {{ 'selected' if listing.category==c }}>{{ c }}</option>{% endfor %}</select></div>
+            <div class="col-md-4 mb-3"><label class="form-label small">Kota</label><input type="text" name="location" class="form-control autocomplete-kota" value="{{ listing.location or '' }}" autocomplete="off"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Link Toko Online</label><input type="url" name="online_store_url" class="form-control" value="{{ listing.online_store_url or '' }}"></div>
+        <div class="mb-3"><label class="form-label small">Harga (Rp)</label><input type="number" name="price" class="form-control" value="{{ int(listing.price) if listing.price else '' }}"></div>
+    </div></div>
+    <button type="submit" class="btn btn-dark">Simpan Perubahan</button>
+    <a href="{{ url_for('auth.dashboard', tab='listings') }}" class="btn btn-outline-secondary ms-2">Batal</a>
+</form></div></div>
+
+<script>
+function removePhoto(btn, photoId) {
+    if (!confirm('Hapus foto ini?')) return;
+    var div = document.getElementById('removed-photos');
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'remove_photos';
+    input.value = photoId;
+    div.appendChild(input);
+    btn.closest('.photo-thumb').remove();
+    if (document.getElementById('primary-photo-input').value === photoId) {
+        var first = document.querySelector('.photo-thumb');
+        if (first) {
+            var newId = first.dataset.photoId;
+            document.getElementById('primary-photo-input').value = newId;
+            setBadge(newId);
+        }
+    }
+}
+function selectPrimary(photoId) {
+    document.getElementById('primary-photo-input').value = photoId;
+    setBadge(photoId);
+}
+function setBadge(photoId) {
+    document.querySelectorAll('[id^="badge-"]').forEach(function(b) { b.classList.add('d-none'); });
+    var badge = document.getElementById('badge-' + photoId);
+    if (badge) badge.classList.remove('d-none');
+}
+</script>
+{% endblock %}

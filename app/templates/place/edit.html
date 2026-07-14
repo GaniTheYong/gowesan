@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Edit Tempat{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.profile', tab='places') }}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item active">Edit Tempat</li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-1"><i class="bi bi-pencil me-2 text-warning"></i>Edit Tempat</h1>
+        <p class="text-secondary small mb-4">Status: 
+            <span class="badge bg-{{ 'warning' if place.approval_status=='pending' else 'info' if place.approval_status=='submitted' else 'success' if place.approval_status=='approved' else 'danger' }}">
+                {{ {'pending':'Draft','submitted':'Menunggu Approval','approved':'Disetujui','rejected':'Ditolak'}.get(place.approval_status, place.approval_status) }}
+            </span>
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="action" id="place-action" value="save_draft">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <!-- Existing photos -->
+                    {% if place.photos %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Foto Saat Ini <small class="text-secondary fw-normal">— klik untuk pilih foto utama</small></label>
+                        <div class="row g-2" id="existing-photos">
+                            {% for p in place.photos %}
+                            <div class="col-3 position-relative photo-thumb" data-photo-id="{{ p.id }}">
+                                <img src="{{ p.photo_url }}" class="img-fluid rounded w-100"
+                                     style="height:100px;object-fit:cover;cursor:pointer"
+                                     onclick="selectPrimary('{{ p.id }}')"
+                                     title="Klik untuk jadikan foto utama">
+                                {% if p.is_primary or (loop.first and not place.photos|selectattr('is_primary','equalto',true)|list) %}
+                                <span class="position-absolute top-0 start-0 badge bg-warning text-dark small m-1" id="badge-{{ p.id }}">
+                                    <i class="bi bi-star-fill me-1"></i>Utama
+                                </span>
+                                {% else %}
+                                <span class="position-absolute top-0 start-0 badge bg-dark text-light small m-1 d-none" id="badge-{{ p.id }}">
+                                    <i class="bi bi-star-fill me-1"></i>Utama
+                                </span>
+                                {% endif %}
+                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle"
+                                        style="width:24px;height:24px;padding:0;line-height:1;font-size:12px"
+                                        onclick="removePhoto(this, '{{ p.id }}')"
+                                        title="Hapus foto">✕</button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="primary_photo" id="primary-photo-input"
+                               value="{{ (place.photos|selectattr('is_primary','equalto',true)|first).id if (place.photos|selectattr('is_primary','equalto',true)|list) else place.photos[0].id }}"
+                        >
+                        <div id="removed-photos"></div>
+                    </div>
+                    {% endif %}
+
+                    <!-- New photo upload -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Tambah Foto Baru</label>
+                        <div id="preview-place-photos" class="article-upload-preview article-upload-preview--4col mb-2" onclick="var inp=document.getElementById('place-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('place-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Tambah foto">
+                            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="place-preview-placeholder">
+                                <div><i class="bi bi-plus-circle fs-1 d-block mb-1"></i>Tambah foto — klik di sini</div>
+                            </div>
+                        </div>
+                        <input type="file" name="photos" id="place-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-place-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Video Pendek (opsional)</label>
+                        <input type="file" name="video" class="form-control" accept="video/*">
+                        {% if place.video_url %}<div class="form-text">Video sudah ada. Upload baru untuk mengganti.</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Nama Tempat <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required value="{{ place.title }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
+                        <select name="category" class="form-select" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {{ 'selected' if place.category==cat }}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Deskripsi</label>
+                        <textarea name="description" class="form-control" rows="4">{{ place.description or '' }}</textarea>
+                    </div>
+
+                    <!-- Google Maps — posisi pertama -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Lokasi Google Maps</label>
+                        <div class="input-group mb-2">
+                            <input type="text" name="google_maps_url" id="place-gmaps-url" class="form-control" value="{{ place.google_maps_url or '' }}" placeholder="Paste link Google Maps di sini...">
+                            <button type="button" id="place-gps-btn" class="btn btn-outline-danger" title="Ambil lokasi saya sekarang">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" name="lat" id="place-lat" value="{{ place.lat or '' }}">
+                        <input type="hidden" name="lng" id="place-lng" value="{{ place.lng or '' }}">
+                        <div id="place-gps-status" class="form-text small d-none">
+                            <span id="place-gps-text"></span>
+                        </div>
+                    </div>
+
+                    <!-- City (auto-detect) -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-10">
+                            <label class="form-label small fw-medium">Kota <span class="text-danger">*</span></label>
+                            <input type="text" name="place_city" id="place-city" class="form-control autocomplete-kota" value="{{ place.city or '' }}" placeholder="Terisi otomatis atau ketik kota..." required>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" id="place-detect-btn" class="btn btn-sm btn-outline-info w-100 mb-0" style="display:none">
+                                <i class="bi bi-magic me-1"></i>Deteksi
+                            </button>
+                        </div>
+                    </div>
+                    <div id="place-geo-spinner" class="d-none mb-2">
+                        <span class="spinner-border spinner-border-sm text-info me-1"></span><small class="text-info">Mendeteksi lokasi dari link...</small>
+                    </div>
+
+                    <!-- Alamat -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Alamat</label>
+                        <input type="text" name="address" class="form-control" value="{{ place.address or '' }}" placeholder="Jl. Raya Puncak No. 123">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('auth.profile', tab='places') }}" class="btn btn-outline-secondary">Batal</a>
+                <button type="submit" class="btn btn-outline-secondary" onclick="document.getElementById('place-action').value='save_draft'">
+                    <i class="bi bi-bookmark me-1"></i>Simpan Dulu
+                </button>
+                <button type="submit" class="btn btn-dark" onclick="document.getElementById('place-action').value='publish'">
+                    <i class="bi bi-send me-1"></i>Terbitkan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function removePhoto(btn, photoId) {
+    if (!confirm('Hapus foto ini?')) return;
+    var div = document.getElementById('removed-photos');
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'remove_photos';
+    input.value = photoId;
+    div.appendChild(input);
+    btn.closest('.photo-thumb').remove();
+    if (document.getElementById('primary-photo-input').value === photoId) {
+        var first = document.querySelector('.photo-thumb');
+        if (first) {
+            var newId = first.dataset.photoId;
+            document.getElementById('primary-photo-input').value = newId;
+            setBadge(newId);
+        }
+    }
+}
+
+function selectPrimary(photoId) {
+    document.getElementById('primary-photo-input').value = photoId;
+    setBadge(photoId);
+}
+
+function setBadge(photoId) {
+    document.querySelectorAll('[id^="badge-"]').forEach(function(b) {
+        b.classList.add('d-none');
+    });
+    var badge = document.getElementById('badge-' + photoId);
+    if (badge) badge.classList.remove('d-none');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Daftar Listing — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-shop me-2 text-success"></i>Daftar Listing</h1>
+    </div>
+    <span class="text-secondary">
+        <span class="text-success fw-bold">{{ total_published }}</span> published ·
+        <span class="text-warning fw-bold">{{ total_pending }}</span> pending ·
+        {{ total_all }} total
+    </span>
+</div>
+
+<!-- Filter Tabs -->
+<div class="mb-3">
+    <a href="{{ url_for('admin.listings', status='published') }}"
+       class="btn btn-sm {% if status_filter == 'published' %}btn-success{% else %}btn-outline-success{% endif %} me-1">
+        <i class="bi bi-check-circle me-1"></i>Published
+    </a>
+    <a href="{{ url_for('admin.listings', status='pending') }}"
+       class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %} me-1">
+        <i class="bi bi-hourglass me-1"></i>Pending
+    </a>
+    <a href="{{ url_for('admin.listings', status='rejected') }}"
+       class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %} me-1">
+        <i class="bi bi-x-circle me-1"></i>Ditolak
+    </a>
+    <a href="{{ url_for('admin.listings', status='sold') }}"
+       class="btn btn-sm {% if status_filter == 'sold' %}btn-info{% else %}btn-outline-info{% endif %} me-1">
+        <i class="bi bi-check2-all me-1"></i>Terjual/Habis
+    </a>
+    <a href="{{ url_for('admin.listings', status='all') }}"
+       class="btn btn-sm {% if status_filter == 'all' %}btn-light{% else %}btn-outline-light{% endif %}">
+        <i class="bi bi-list me-1"></i>Semua
+    </a>
+</div>
+
+<!-- Filter Row -->
+<form method="GET" action="{{ url_for('admin.listings') }}" class="row g-2 mb-3">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <div class="col-md-4">
+        <input type="text" name="city" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ current_city|default('') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
+    </div>
+    <div class="col-md-3">
+        <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">Semua Bulan</option>
+            {% for val, label in months_list %}
+            <option value="{{ val }}" {{ 'selected' if current_month == val }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-sm btn-outline-info w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </div>
+    {% if current_city or current_month %}
+    <div class="col-md-2">
+        <a href="{{ url_for('admin.listings', status=status_filter) }}" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-x-circle me-1"></i>Hapus</a>
+    </div>
+    {% endif %}
+</form>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <h6 class="mb-0">
+                <i class="bi bi-shop me-2"></i>
+                {% if status_filter == 'published' %}Listing Published
+                {% elif status_filter == 'pending' %}Listing Pending
+                {% elif status_filter == 'rejected' %}Listing Ditolak
+                {% elif status_filter == 'sold' %}Listing Terjual/Habis
+                {% else %}Semua Listing{% endif %}
+                <small class="text-secondary ms-2">— {{ listings.total }} listing</small>
+            </h6>
+            {% if status_filter in ('pending', 'all') %}
+            <div class="d-flex align-items-center gap-2" id="batch-actions" style="display:none">
+                <input type="checkbox" class="form-check-input" id="select-all" onclick="toggleSelectAll(this)" title="Pilih Semua">
+                <button class="btn btn-success btn-sm py-0 px-2" onclick="batchApprove()">
+                    <i class="bi bi-check-all me-1"></i>Approve <span id="selected-count">0</span>
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if listings.items %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        {% if status_filter in ('pending', 'all') %}
+                        <th style="width:40px"></th>
+                        {% endif %}
+                        <th>Judul</th>
+                        <th>Penjual</th>
+                        <th>Kota</th>
+                        <th>Harga</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in listings.items %}
+                    <tr>
+                        {% if status_filter in ('pending', 'all') %}
+                        <td>
+                            {% if l.status in ('draft', 'waiting_payment', 'waiting_approval') %}
+                            <input type="checkbox" class="form-check-input listing-checkbox" value="{{ l.id }}" onchange="updateBatchUI()">
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td>
+                            <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                                {{ l.title }}
+                            </a>
+                        </td>
+                        <td><small>{{ l.owner.display_name or l.owner.username if l.owner else '-' }}</small></td>
+                        <td><small>{{ l.location or '-' }}</small></td>
+                        <td><small class="text-success">{% if l.price %}Rp {{ l.price|price }}{% else %}-{% endif %}</small></td>
+                        <td>
+                            {% if l.status == 'published' %}
+                            <span class="badge bg-success">Published</span>
+                            {% elif l.status in ('draft', 'waiting_payment', 'waiting_approval') %}
+                            <span class="badge bg-warning text-dark">
+                                {{ {'draft':'Draft','waiting_payment':'Menunggu Bayar','waiting_approval':'Waiting Approval'}.get(l.status, l.status) }}
+                            </span>
+                            {% elif l.status == 'rejected' %}
+                            <span class="badge bg-danger">Ditolak</span>
+                            {% elif l.status in ('sold', 'habis') %}
+                            <span class="badge bg-info">Terjual/Habis</span>
+                            {% elif l.status == 'archived' %}
+                            <span class="badge bg-secondary">Diarsip</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ l.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small class="text-secondary">{{ l.created_at.strftime('%d %b %Y') if l.created_at else '-' }}</small></td>
+                        <td>
+                            {% if l.status in ('draft', 'waiting_payment', 'waiting_approval') %}
+                            <button class="btn btn-outline-success btn-sm py-0 px-1" onclick="publishListing('{{ l.id }}')" title="Published"><i class="bi bi-check-lg"></i></button>
+                            <button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="rejectListing('{{ l.id }}')" title="Tolak"><i class="bi bi-x-lg"></i></button>
+                            {% else %}
+                            <small class="text-secondary">—</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if listings.pages > 1 %}
+        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if listings.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.listings', status=status_filter, page=listings.prev_num) }}">←</a>
+                    </li>
+                    {% endif %}
+                    {% for p in listings.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                        <li class="page-item {{ 'active' if p == listings.page }}">
+                            <a class="page-link {{ 'bg-success border-success' if p == listings.page else 'bg-dark border-secondary text-light' }}"
+                               href="{{ url_for('admin.listings', status=status_filter, page=p) }}">{{ p }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if listings.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.listings', status=status_filter, page=listings.next_num) }}">→</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            {% if status_filter == 'published' %}Belum ada listing published.
+            {% elif status_filter == 'pending' %}Tidak ada listing pending.
+            {% elif status_filter == 'rejected' %}Tidak ada listing ditolak.
+            {% elif status_filter == 'sold' %}Tidak ada listing terjual/habis.
+            {% else %}Belum ada listing.{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function publishListing(id) {
+    if (!confirm('Published listing ini ke marketplace?')) return;
+    fetch('/listings/api/admin/listings/' + id + '/publish', {method:'PUT'})
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+
+function rejectListing(id) {
+    if (!confirm('Tolak listing ini?')) return;
+    fetch('/listings/api/admin/listings/' + id + '/reject', {method:'PUT'})
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+
+// Batch select & approve
+(function() {
+    var batchDiv = document.getElementById('batch-actions');
+    if (!batchDiv) return;
+    batchDiv.style.display = 'flex';
+})();
+
+function toggleSelectAll(cb) {
+    document.querySelectorAll('.listing-checkbox').forEach(function(c) {
+        c.checked = cb.checked;
+    });
+    updateBatchUI();
+}
+
+function updateBatchUI() {
+    var checked = document.querySelectorAll('.listing-checkbox:checked');
+    var countEl = document.getElementById('selected-count');
+    var approveBtn = document.querySelector('#batch-actions button');
+    if (countEl) countEl.textContent = checked.length;
+    if (approveBtn) approveBtn.disabled = checked.length === 0;
+}
+
+function batchApprove() {
+    var checked = document.querySelectorAll('.listing-checkbox:checked');
+    if (checked.length === 0) return;
+    var ids = [];
+    checked.forEach(function(c) { ids.push(c.value); });
+    if (!confirm('Approve ' + ids.length + ' listing sekaligus?')) return;
+
+    var approveBtn = document.querySelector('#batch-actions button');
+    approveBtn.disabled = true;
+    approveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
+
+    fetch('/listings/api/admin/listings/batch-approve', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: ids})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) location.reload();
+        else alert('Gagal: ' + (d.error || 'unknown'));
+    })
+    .catch(function(e) {
+        alert('Error: ' + e.message);
+        approveBtn.disabled = false;
+        approveBtn.innerHTML = '<i class="bi bi-check-all me-1"></i>Approve <span id="selected-count">' + ids.length + '</span>';
+    });
+}
+</script>
+{% endblock %}

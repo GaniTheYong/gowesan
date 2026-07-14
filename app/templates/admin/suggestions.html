@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Saran — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-chat-dots me-2 text-info"></i>Daftar Saran</h1>
+    </div>
+    <span class="text-secondary"><span class="text-warning fw-bold">{{ baru }}</span> baru dari {{ total }} total</span>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+            <i class="bi bi-check2-square me-2"></i>Checklist Saran
+            <small class="text-secondary ms-2">— centang yang sudah direview</small>
+        </h6>
+        <span class="text-secondary small" id="checkedCount">✓ 0</span>
+    </div>
+    <div class="card-body p-0">
+        {% if suggestions %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:40px">
+                            <input class="form-check-input" type="checkbox" id="checkAll" title="Centang semua">
+                        </th>
+                        <th style="width:160px">Nama</th>
+                        <th>Saran</th>
+                        <th style="width:90px">Kota</th>
+                        <th style="width:110px">WA</th>
+                        <th style="width:80px">Status</th>
+                        <th style="width:60px">Aksi</th>
+                        <th style="width:100px">Tanggal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in suggestions %}
+                    <tr id="row-{{ s.id }}" class="{% if s.is_reviewed %}table-secondary opacity-75{% endif %}">
+                        <td>
+                            <input class="form-check-input review-checkbox" type="checkbox"
+                                   data-id="{{ s.id }}"
+                                   {% if s.is_reviewed %}checked{% endif %}
+                                   onchange="toggleReview('{{ s.id }}', this)">
+                        </td>
+                        <td>
+                            <small class="fw-medium">{{ s.name }}</small>
+                            {% if s.photo %}
+                            <br><img src="{{ s.photo }}" class="rounded mt-1" style="max-width:60px;max-height:60px;">
+                            {% endif %}
+                        </td>
+                        <td><small>{{ s.description }}</small></td>
+                        <td><small>{{ s.city or '-' }}</small></td>
+                        <td>
+                            {% if s.wa_number %}
+                            <a href="https://wa.me/{{ s.wa_number|replace('+','')|replace('-','')|replace(' ','') }}" target="_blank" class="btn btn-outline-success btn-sm py-0 px-1">
+                                <i class="bi bi-whatsapp"></i> <small>{{ s.wa_number }}</small>
+                            </a>
+                            {% else %}
+                            <small class="text-secondary">-</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.status == 'baru' %}
+                            <span class="badge bg-warning text-dark">Baru</span>
+                            {% elif s.status == 'dibaca' %}
+                            <span class="badge bg-info">Dibaca</span>
+                            {% else %}
+                            <span class="badge bg-success">Ditindaklanjuti</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="hapusSaran('{{ s.id }}', this)" title="Hapus">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                        <td><small class="text-secondary">{{ s.created_at.strftime('%d/%m %H:%M') if s.created_at else '-' }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            Belum ada saran masuk.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function toggleReview(id, checkbox) {
+    const row = document.getElementById('row-' + id);
+    fetch('/admin/api/suggestions/' + id + '/review', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                if (d.is_reviewed) {
+                    row.classList.add('table-secondary', 'opacity-75');
+                } else {
+                    row.classList.remove('table-secondary', 'opacity-75');
+                }
+                updateCheckedCount();
+            } else {
+                checkbox.checked = !checkbox.checked; // revert
+            }
+        })
+        .catch(() => {
+            checkbox.checked = !checkbox.checked;
+        });
+}
+
+function hapusSaran(id, btn) {
+    if (!confirm('Hapus saran ini?')) return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    fetch('/admin/api/suggestions/' + id + '/delete', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                document.getElementById('row-' + id).remove();
+                updateCheckedCount();
+            } else {
+                alert('Gagal menghapus.');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-trash"></i>';
+            }
+        })
+        .catch(() => {
+            alert('Error.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash"></i>';
+        });
+}
+
+function updateCheckedCount() {
+    const checked = document.querySelectorAll('.review-checkbox:checked').length;
+    document.getElementById('checkedCount').textContent = '✓ ' + checked;
+}
+
+// Select all / deselect all
+document.getElementById('checkAll').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.review-checkbox');
+    checkboxes.forEach(cb => {
+        if (cb.checked !== this.checked) {
+            cb.checked = this.checked;
+            toggleReview(cb.dataset.id, cb);
+        }
+    });
+});
+
+// Initial count
+document.addEventListener('DOMContentLoaded', updateCheckedCount);
+</script>
+{% endblock %}

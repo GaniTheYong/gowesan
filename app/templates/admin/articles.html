@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Daftar Artikel — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-book me-2 text-info"></i>Daftar Artikel</h1>
+    </div>
+    <span class="text-secondary">
+        <span class="text-success fw-bold">{{ total_published }}</span> published ·
+        <span class="text-warning fw-bold">{{ total_pending }}</span> pending ·
+        {{ total_all }} total
+    </span>
+</div>
+
+<!-- Filter Tabs -->
+<div class="mb-3">
+    <a href="{{ url_for('admin.articles', status='published') }}"
+       class="btn btn-sm {% if status_filter == 'published' %}btn-success{% else %}btn-outline-success{% endif %} me-1">
+        <i class="bi bi-check-circle me-1"></i>Published
+    </a>
+    <a href="{{ url_for('admin.articles', status='draft') }}"
+       class="btn btn-sm {% if status_filter == 'draft' %}btn-warning{% else %}btn-outline-warning{% endif %} me-1">
+        <i class="bi bi-hourglass me-1"></i>Draft / Pending
+    </a>
+    <a href="{{ url_for('admin.articles', status='rejected') }}"
+       class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %} me-1">
+        <i class="bi bi-x-circle me-1"></i>Ditolak
+    </a>
+    <a href="{{ url_for('admin.articles', status='all') }}"
+       class="btn btn-sm {% if status_filter == 'all' %}btn-light{% else %}btn-outline-light{% endif %}">
+        <i class="bi bi-list me-1"></i>Semua
+    </a>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+            <i class="bi bi-book me-2"></i>
+            {% if status_filter == 'published' %}Artikel Published
+            {% elif status_filter == 'draft' %}Artikel Draft / Pending
+            {% elif status_filter == 'rejected' %}Artikel Ditolak
+            {% else %}Semua Artikel{% endif %}
+            <small class="text-secondary ms-2">— {{ articles.total }} artikel</small>
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if articles.items %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Judul</th>
+                        <th>Penulis</th>
+                        <th>Kategori</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in articles.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('article.detail_article', article_id=a.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                                {{ a.title }}
+                            </a>
+                        </td>
+                        <td><small>{{ a.author.display_name or a.author.username if a.author else '-' }}</small></td>
+                        <td><small>{{ a.category or '-' }}</small></td>
+                        <td>
+                            {% if a.status == 'published' %}
+                            <span class="badge bg-success">Published</span>
+                            {% elif a.status in ('draft', 'submitted') %}
+                            <span class="badge bg-warning text-dark">Draft</span>
+                            {% elif a.status == 'rejected' %}
+                            <span class="badge bg-danger">Ditolak</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ a.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small class="text-secondary">{{ a.created_at.strftime('%d %b %Y') if a.created_at else '-' }}</small></td>
+                        <td>
+                            {% if a.status in ('draft', 'submitted') %}
+                            <button class="btn btn-outline-success btn-sm py-0 px-1" onclick="approveArticle('{{ a.id }}')" title="Published"><i class="bi bi-check-lg"></i></button>
+                            <button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="rejectArticle('{{ a.id }}')" title="Tolak"><i class="bi bi-x-lg"></i></button>
+                            {% elif a.status == 'rejected' %}
+                            <button class="btn btn-outline-success btn-sm py-0 px-1" onclick="approveArticle('{{ a.id }}')" title="Published"><i class="bi bi-check-lg"></i></button>
+                            {% else %}
+                            <small class="text-secondary">—</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if articles.pages > 1 %}
+        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if articles.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.articles', status=status_filter, page=articles.prev_num) }}">←</a>
+                    </li>
+                    {% endif %}
+                    {% for p in articles.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                        <li class="page-item {{ 'active' if p == articles.page }}">
+                            <a class="page-link {{ 'bg-success border-success' if p == articles.page else 'bg-dark border-secondary text-light' }}"
+                               href="{{ url_for('admin.articles', status=status_filter, page=p) }}">{{ p }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if articles.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.articles', status=status_filter, page=articles.next_num) }}">→</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            {% if status_filter == 'published' %}Belum ada artikel published.
+            {% elif status_filter == 'draft' %}Tidak ada artikel draft/pending.
+            {% elif status_filter == 'rejected' %}Tidak ada artikel ditolak.
+            {% else %}Belum ada artikel.{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function approveArticle(id) {
+    if (!confirm('Published artikel ini?')) return;
+    fetch('/articles/api/admin/articles/' + id + '/approve', {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'approve'})
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); });
+}
+
+function rejectArticle(id) {
+    if (!confirm('Tolak artikel ini?')) return;
+    fetch('/articles/api/admin/articles/' + id + '/approve', {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'reject'})
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Tulis Artikel{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('article.list_articles') }}" class="text-decoration-none">Artikel</a></li>
+                <li class="breadcrumb-item active">Tulis Artikel</li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-1"><i class="bi bi-pencil-square me-2 text-success"></i>Tulis Artikel Baru</h1>
+        <p class="text-secondary small mb-4">Upload dulu foto-foto kamu, lalu tulis judul dan isi artikel. Setelah disimpan, artikel akan menunggu approval admin.</p>
+
+        <form method="POST" action="{{ url_for('article.create_article') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('article-submit-btn');if(b)b.disabled=true;var t=document.getElementById('article-terbit-btn');if(t)t.disabled=true;">
+            <input type="hidden" name="action" id="article-action" value="save_draft">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <!-- Foto dulu — klik kotak langsung buka folder -->
+                    <div class="mb-4">
+                        <div id="preview-article-images" class="article-upload-preview mb-2" onclick="var inp=document.getElementById('article-images-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();var inp=document.getElementById('article-images-input');if(inp)inp.click();}" role="button" tabindex="0" aria-label="Pilih foto artikel">
+                            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="preview-placeholder">
+                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                            </div>
+                        </div>
+                        <input type="file" name="images" id="article-images-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-article-images" data-preview-limit="3" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                        <div class="form-text small">Pilih maks 3 foto sekaligus. Klik area foto untuk mengganti.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Judul Artikel <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required placeholder="Contoh: 7 Tips Merawat Rantai Sepeda Agar Awet">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
+                        <select name="category" class="form-select" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            {% for cat in ['Tips','Review','Tutorial','Event','Berita','Peralatan','Rute','Nutrisi','Pemula','Lainnya'] %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Isi Artikel <span class="text-danger">*</span></label>
+                        <textarea name="content" class="form-control" rows="14" required placeholder="Tulis isi artikel kamu di sini. Cukup teks biasa, tidak perlu format HTML."></textarea>
+                        <div class="form-text small">Tulis dengan bahasa santai &mdash; pembaca kamu sesama pesepeda.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">YouTube (opsional)</label>
+                        <input type="url" name="youtube_embed" class="form-control" placeholder="https://www.youtube.com/embed/xxxxx">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('article.list_articles') }}" class="btn btn-outline-secondary">Batal</a>
+                <button type="submit" id="article-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('article-action').value='save_draft'">
+                    <i class="bi bi-bookmark me-1"></i>Simpan Dulu
+                </button>
+                <button type="submit" id="article-terbit-btn" class="btn btn-dark" onclick="document.getElementById('article-action').value='publish'">
+                    <i class="bi bi-send me-1"></i>Terbitkan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

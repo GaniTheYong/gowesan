@@ -1,0 +1,107 @@
+{% extends "base.html" %}{% block title %}{{ listing.title }}{% endblock %}{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Main Image -->
+        {% if listing.photos %}
+        <div class="mb-2">
+            <img id="gallery-primary" src="{{ listing.photos[0].photo_url }}" class="gallery-primary rounded w-100" alt="{{ listing.title }}">
+        </div>
+        <!-- Thumbnails -->
+        <div class="d-flex gap-2 mb-4">
+            {% for p in listing.photos[:4] %}
+            <img src="{{ p.photo_url }}" class="gallery-thumb rounded {{ 'active' if loop.first }}" alt="Foto {{ loop.index }}" data-full="{{ p.photo_url }}">
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Info -->
+        <h4 class="fw-bold">{{ listing.title }}</h4>
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-secondary">{{ listing.category }}</span>
+            <span class="badge bg-secondary">{{ listing.condition }}</span>
+            {% if listing.location %}<span class="badge bg-light text-dark"><i class="bi bi-geo-alt me-1"></i>{{ listing.location }}</span>{% endif %}
+            {% if listing.status in ('sold', 'habis') %}<span class="badge bg-danger">TERJUAL</span>{% endif %}
+        </div>
+        {% if listing.price %}<h3 class="text-success fw-bold mb-3">Rp {{ listing.price|price }}</h3>{% endif %}
+        <div class="mb-3">{{ listing.description or '' }}</div>
+
+        <!-- Lihat di Toko Online -->
+        {% if listing.online_store_url %}
+        <div class="mb-3">
+            <a href="{{ listing.online_store_url }}" target="_blank" rel="noopener"><i class="bi bi-cart me-1"></i>Lihat di Toko Online</a>
+        </div>
+        {% endif %}
+
+        <!-- Video -->
+        {% if listing.videos %}{% for v in listing.videos %}<video controls class="w-100 rounded mb-4" style="max-height:400px"><source src="{{ v.video_url }}" type="video/mp4"></video>{% endfor %}{% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Like/Dislike -->
+        <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-outline-success btn-sm flex-grow-1" onclick="toggleLike('listings', '{{ listing.id }}', 'like')"><i class="bi bi-hand-thumbs-up"></i> {{ listing.like_count }}</button>
+            <button class="btn btn-outline-danger btn-sm flex-grow-1" onclick="toggleLike('listings', '{{ listing.id }}', 'dislike')"><i class="bi bi-hand-thumbs-down"></i> {{ listing.dislike_count }}</button>
+        </div>
+
+
+
+        <!-- Penjual -->
+        <div class="card border mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3"><i class="bi bi-person-badge me-2"></i>Penjual</h6>
+                <div class="d-flex align-items-center gap-3">
+                    {% if listing.owner.avatar_url %}
+                    <img src="{{ listing.owner.avatar_url }}" class="rounded-circle" style="width:56px;height:56px;object-fit:cover">
+                    {% else %}
+                    <i class="bi bi-person-circle display-5 text-secondary"></i>
+                    {% endif %}
+                    <div class="flex-grow-1">
+                        <strong>{{ listing.owner.display_name }}</strong>
+                        {% if listing.avg_rating %}<span class="ms-2 text-warning"><i class="bi bi-star-fill me-1"></i>{{ listing.avg_rating }}</span>{% endif %}
+                        <p class="small text-secondary mb-0">{{ listing.owner.city or '' }}</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-column gap-2 mt-2">
+                    {% if listing.owner.phone %}
+                    <a href="https://wa.me/{{ listing.owner.phone|replace('+','')|replace(' ','') }}?text=Halo, saya tertarik dengan listing {{ listing.title | urlencode }}" target="_blank" class="btn btn-success w-100">
+                        <i class="bi bi-whatsapp me-1"></i>Chat WA
+                    </a>
+                    {% endif %}
+                    <button class="btn btn-primary w-100" onclick="lihatDaganganLain('{{ listing.owner.id }}')">
+                        <i class="bi bi-shop me-1"></i>Lihat Dagangan Lain dari Penjual ini
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report -->
+        <button class="btn btn-outline-danger btn-sm w-100 mb-3" data-bs-toggle="modal" data-bs-target="#reportModal"><i class="bi bi-flag me-1"></i>Laporkan</button>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h6 class="modal-title">Laporkan Listing</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><form onsubmit="event.preventDefault();var d=new FormData(this);fetch('/api/listings/{{ listing.id }}/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(d))}).then(r=>r.json()).then(a=>{alert(a.message);bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide()})"><div class="modal-body">
+    <div class="mb-3"><label class="form-label small">Nama</label><input type="text" name="reporter_name" class="form-control" required></div>
+    <div class="mb-3"><label class="form-label small">Kontak WA (opsional)</label><input type="text" name="contact" class="form-control"></div>
+    <div class="mb-3"><label class="form-label small">Deskripsi Laporan</label><textarea name="description" class="form-control" rows="3" required></textarea></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-danger btn-sm">Kirim Laporan</button></div></form></div></div></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function lihatDaganganLain(sellerId) {
+    try {
+        const resp = await fetch(`/listings/api/seller/${sellerId}/listing-count`);
+        const data = await resp.json();
+        if (data.count <= 1) {
+            alert("Penjual ini hanya menjual 1 barang ini");
+        } else {
+            window.location.href = `/listings/seller/${sellerId}/listings`;
+        }
+    } catch (e) {
+        console.error("Gagal cek dagangan penjual:", e);
+        window.location.href = `/listings/seller/${sellerId}/listings`;
+    }
+}
+</script>
+{% endblock %}

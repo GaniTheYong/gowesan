@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Invoice Publikasi — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width:700px">
+    <div class="text-center mb-4">
+        <h4 class="mb-1"><i class="bi bi-receipt me-2"></i>Invoice Publikasi</h4>
+        <small class="text-secondary" id="invoice-date"></small>
+        <script>document.getElementById('invoice-date').textContent=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});</script>
+    </div>
+
+    <!-- Listing Table -->
+    <div class="card bg-dark border-secondary mb-3">
+        <div class="card-header border-secondary">
+            <h6 class="mb-0">Daftar Listing</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-dark mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th>Listing</th>
+                        <th class="text-center">Hari</th>
+                        <th class="text-end">Biaya</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set fee_only = namespace(val=0) %}
+                    {% for item in listings %}
+                    <tr>
+                        <td>
+                            <div class="fw-medium">{{ item.title }}</div>
+                            <small class="text-secondary">Kode: {{ item.payment_code or '---' }}</small>
+                        </td>
+                        <td class="text-center align-middle"><small>{{ '%.0f'|format(30) }} hari</small></td>
+                        <td class="text-end align-middle">Rp {{ '{:,.0f}'.format(item.listing_fee|int or 10000) }}</td>
+                    </tr>
+                    {% set fee_only.val = fee_only.val + (item.listing_fee|int or 10000) %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Total + Random Code -->
+    {% set kode_unik = range(100, 999)|random %}
+    <div class="card bg-dark border-secondary mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+                <span>Subtotal Biaya Listing</span>
+                <span>Rp {{ '{:,.0f}'.format(fee_only.val) }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Kode Unik (3 digit)</span>
+                <span class="text-info">+ Rp {{ '{:,.0f}'.format(kode_unik) }}</span>
+            </div>
+            <hr class="border-secondary my-2">
+            <div class="d-flex justify-content-between fw-bold fs-5">
+                <span>Total Bayar</span>
+                <span class="text-success">Rp {{ '{:,.0f}'.format(fee_only.val + kode_unik) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bank Info -->
+    <div class="card bg-dark border-secondary mb-3">
+        <div class="card-body">
+            <div class="row g-2 text-center">
+                <div class="col-4">
+                    <small class="text-secondary d-block">Bank</small>
+                    <strong>Mandiri</strong>
+                </div>
+                <div class="col-4">
+                    <small class="text-secondary d-block">No. Rekening</small>
+                    <strong>1370012345678</strong>
+                </div>
+                <div class="col-4">
+                    <small class="text-secondary d-block">Atas Nama</small>
+                    <strong>Gani Rudolf</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note -->
+    <div class="alert alert-warning small mb-3">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Pembayaran saat ini masih manual. Transfer senilai <strong>Rp {{ '{:,.0f}'.format(fee_only.val + kode_unik) }}</strong> ke rekening Mandiri di atas. 3 digit terakhir adalah kode unik untuk verifikasi otomatis.
+    </div>
+
+    <!-- Upload Bukti -->
+    <div class="card bg-dark border-secondary mb-3">
+        <div class="card-body">
+            <h6 class="mb-2"><i class="bi bi-upload me-2"></i>Upload Bukti Bayar</h6>
+            <form method="POST" action="{{ url_for('listing.upload_receipt', batch_id=listings|map(attribute='id')|join(',')) }}" enctype="multipart/form-data">
+                <input type="hidden" name="batch_id" value="{{ listings[0].id if listings else '' }}">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <input type="file" name="receipt" class="form-control" accept="image/*,.pdf" required>
+                        <small class="text-secondary">Format: JPG, PNG, atau PDF. Maks 5MB.</small>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-gowesan w-100"><i class="bi bi-cloud-upload me-1"></i>Upload</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <a href="{{ url_for('auth.profile', tab='listings') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-left me-1"></i>Kembali ke Dagangan Saya</a>
+    </div>
+</div>
+{% endblock %}

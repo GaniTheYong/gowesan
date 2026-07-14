@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Setting Credit — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-coin me-2 text-warning"></i>Setting Credit</h1>
+    </div>
+</div>
+
+<!-- Referral & Credit Settings -->
+<div class="card bg-dark border-secondary mb-4 text-light">
+    <div class="card-header border-secondary">
+        <h6 class="mb-0 text-light"><i class="bi bi-people-fill me-2"></i>Credit Member Baru &amp; Referral</h6>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label class="form-label small fw-medium text-light">Credit Member Baru</label>
+            <input type="number" id="newMemberCredit" class="form-control bg-dark text-light border-secondary" value="{{ new_member_credit }}" min="0" placeholder="75" style="max-width:220px">
+            <div class="form-text small text-secondary">Credit yang diberikan saat user pertama kali daftar.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label small fw-medium text-light">Bonus Referral</label>
+            <input type="number" id="referralBonus" class="form-control bg-dark text-light border-secondary" value="{{ referral_bonus }}" min="0" placeholder="0" style="max-width:220px">
+            <div class="form-text small text-secondary">Credit untuk pengundang saat temannya daftar via link referral.</div>
+        </div>
+        <div>
+            <button class="btn btn-warning text-dark fw-medium" onclick="saveReferralSettings()" id="saveSettingsBtn">
+                <i class="bi bi-check-lg me-1"></i>Simpan
+            </button>
+        </div>
+        <div id="settingsSaved" class="text-success small mt-2 d-none"><i class="bi bi-check-circle me-1"></i>Settings tersimpan!</div>
+    </div>
+</div>
+
+<!-- Paket Credit -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0"><i class="bi bi-box-seam me-2"></i>Daftar Paket Credit</h6>
+    <button class="btn btn-success" onclick="showAddForm()"><i class="bi bi-plus-lg me-1"></i>Tambah Paket</button>
+</div>
+
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header border-secondary">
+        <h6 class="mb-0"><i class="bi bi-box-seam me-2"></i>Daftar Paket Credit</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if packages %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0" id="packagesTable">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Hari</th>
+                        <th>Harga</th>
+                        <th>Aktif</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in packages %}
+                    <tr id="pkg-row-{{ p.id }}">
+                        <td class="fw-medium">{{ p.name }}</td>
+                        <td><span class="badge bg-info">{{ p.days }} Credit</span></td>
+                        <td>Rp {{ p.price|price }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if p.is_active else 'secondary' }}">{{ 'Aktif' if p.is_active else 'Nonaktif' }}</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-light" onclick="editPackage('{{ p.id }}', '{{ p.name }}', {{ p.days }}, {{ int(p.price) }}, {{ p.sort_order }}, {{ 'true' if p.is_active else 'false' }})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deletePackage('{{ p.id }}')"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            Belum ada paket credit.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="modal fade" id="packageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-secondary">
+                <h6 class="modal-title" id="modalTitle">Tambah Paket</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Nama Paket</label>
+                    <input type="text" id="pkgName" class="form-control" placeholder="Contoh: Paket A">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Jumlah Hari (Credit)</label>
+                    <input type="number" id="pkgDays" class="form-control" min="1" placeholder="30">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Harga (Rp)</label>
+                    <input type="number" id="pkgPrice" class="form-control" min="0" placeholder="10000">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Urutan</label>
+                    <input type="number" id="pkgSort" class="form-control" value="0" min="0">
+                </div>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="pkgActive" checked>
+                        <label class="form-check-label small">Aktif</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-warning" onclick="savePackage()">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function saveReferralSettings() {
+    var btn = document.getElementById('saveSettingsBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
+    
+    fetch('/admin/api/credits/settings', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            new_member_credit: parseInt(document.getElementById('newMemberCredit').value) || 0,
+            referral_bonus: parseInt(document.getElementById('referralBonus').value) || 0
+        })
+    })
+    .then(r => r.json())
+    .then(d => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Simpan';
+        var msg = document.getElementById('settingsSaved');
+        msg.classList.remove('d-none');
+        setTimeout(function(){ msg.classList.add('d-none'); }, 3000);
+    })
+    .catch(e => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Simpan';
+        alert('Gagal: ' + e.message);
+    });
+}
+
+function showAddForm() {
+    document.getElementById('modalTitle').textContent = 'Tambah Paket';
+    document.getElementById('editId').value = '';
+    document.getElementById('pkgName').value = '';
+    document.getElementById('pkgDays').value = '';
+    document.getElementById('pkgPrice').value = '';
+    document.getElementById('pkgSort').value = '0';
+    document.getElementById('pkgActive').checked = true;
+    new bootstrap.Modal(document.getElementById('packageModal')).show();
+}
+
+function editPackage(id, name, days, price, sort, active) {
+    document.getElementById('modalTitle').textContent = 'Edit Paket';
+    document.getElementById('editId').value = id;
+    document.getElementById('pkgName').value = name;
+    document.getElementById('pkgDays').value = days;
+    document.getElementById('pkgPrice').value = price;
+    document.getElementById('pkgSort').value = sort;
+    document.getElementById('pkgActive').checked = active;
+    new bootstrap.Modal(document.getElementById('packageModal')).show();
+}
+
+function savePackage() {
+    var id = document.getElementById('editId').value;
+    var data = {
+        name: document.getElementById('pkgName').value.trim(),
+        days: parseInt(document.getElementById('pkgDays').value),
+        price: parseInt(document.getElementById('pkgPrice').value),
+        sort_order: parseInt(document.getElementById('pkgSort').value),
+        is_active: document.getElementById('pkgActive').checked
+    };
+    if (!data.name || isNaN(data.days) || isNaN(data.price)) { alert('Lengkapi semua field dengan benar'); return; }
+
+    var method = id ? 'PUT' : 'POST';
+    var url = id ? '/admin/api/credits/packages/' + id : '/admin/api/credits/packages';
+
+    fetch(url, { method: method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + (d.error || 'Gagal menyimpan'));
+        }
+    })
+    .catch(e => { alert('Gagal: ' + e.message); });
+}
+
+function deletePackage(id) {
+    if (!confirm('Hapus paket ini?')) return;
+    fetch('/admin/api/credits/packages/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            document.getElementById('pkg-row-' + id).remove();
+        }
+    });
+}
+</script>
+{% endblock %}

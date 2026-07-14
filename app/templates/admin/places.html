@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Daftar Tempat — Admin {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-sm me-2"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        <h1 class="h3 mb-0 d-inline-block"><i class="bi bi-geo-alt me-2 text-warning"></i>Daftar Tempat Bagus</h1>
+    </div>
+    <span class="text-secondary">
+        <span class="text-success fw-bold">{{ total_approved }}</span> disetujui ·
+        <span class="text-warning fw-bold">{{ total_pending }}</span> pending ·
+        {{ total_all }} total
+    </span>
+</div>
+
+<!-- Filter Tabs -->
+<div class="mb-3">
+    <a href="{{ url_for('admin.places', status='approved') }}"
+       class="btn btn-sm {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-success{% endif %} me-1">
+        <i class="bi bi-check-circle me-1"></i>Disetujui
+    </a>
+    <a href="{{ url_for('admin.places', status='pending') }}"
+       class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %} me-1">
+        <i class="bi bi-hourglass me-1"></i>Pending
+    </a>
+    <a href="{{ url_for('admin.places', status='rejected') }}"
+       class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %} me-1">
+        <i class="bi bi-x-circle me-1"></i>Ditolak
+    </a>
+    <a href="{{ url_for('admin.places', status='all') }}"
+       class="btn btn-sm {% if status_filter == 'all' %}btn-light{% else %}btn-outline-light{% endif %}">
+        <i class="bi bi-list me-1"></i>Semua
+    </a>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+            <i class="bi bi-geo-alt me-2"></i>
+            {% if status_filter == 'approved' %}Tempat Disetujui
+            {% elif status_filter == 'pending' %}Tempat Pending
+            {% elif status_filter == 'rejected' %}Tempat Ditolak
+            {% else %}Semua Tempat{% endif %}
+            <small class="text-secondary ms-2">— {{ places.total }} tempat</small>
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if places.items %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Judul</th>
+                        <th>Kota</th>
+                        <th>Kategori</th>
+                        <th>Approval</th>
+                        <th>Pembuat</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in places.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('place.detail_place', place_id=p.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                                {{ p.title }}
+                            </a>
+                        </td>
+                        <td><small>{{ p.city or p.province or '-' }}</small></td>
+                        <td><small>{{ p.category or '-' }}</small></td>
+                        <td>
+                            {% if p.approval_status == 'approved' %}
+                            <span class="badge bg-success">Approved</span>
+                            {% elif p.approval_status in ('pending', 'submitted') %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                            {% elif p.approval_status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ p.approval_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>
+                                {% if p.author %}
+                                <a href="{{ url_for('admin.user_detail', user_id=p.author.id) }}" class="text-info text-decoration-none">
+                                    {{ p.author.display_name or p.author.username }}
+                                </a>
+                                {% else %}
+                                <span class="text-secondary">-</span>
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td><small class="text-secondary">{{ p.created_at.strftime('%d %b %Y') if p.created_at else '-' }}</small></td>
+                        <td>
+                            {% if p.approval_status in ('pending', 'submitted') %}
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-sm btn-outline-success btn-approve" data-id="{{ p.id }}" data-action="approve" title="Setujui"><i class="bi bi-check-lg"></i></button>
+                                <button class="btn btn-sm btn-outline-danger btn-approve" data-id="{{ p.id }}" data-action="reject" title="Tolak"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                            {% elif p.approval_status == 'approved' %}
+                            <button class="btn btn-sm btn-outline-danger btn-approve" data-id="{{ p.id }}" data-action="reject" title="Batalkan persetujuan"><i class="bi bi-x-lg"></i></button>
+                            {% elif p.approval_status == 'rejected' %}
+                            <button class="btn btn-sm btn-outline-success btn-approve" data-id="{{ p.id }}" data-action="approve" title="Setujui ulang"><i class="bi bi-check-lg"></i></button>
+                            {% else %}
+                            <span class="text-secondary">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if places.pages > 1 %}
+        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if places.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.places', status=status_filter, page=places.prev_num) }}">←</a>
+                    </li>
+                    {% endif %}
+                    {% for p in places.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                        <li class="page-item {{ 'active' if p == places.page }}">
+                            <a class="page-link {{ 'bg-success border-success' if p == places.page else 'bg-dark border-secondary text-light' }}"
+                               href="{{ url_for('admin.places', status=status_filter, page=p) }}">{{ p }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if places.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-dark border-secondary text-light"
+                           href="{{ url_for('admin.places', status=status_filter, page=places.next_num) }}">→</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-secondary">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            {% if status_filter == 'approved' %}Belum ada tempat disetujui.
+            {% elif status_filter == 'pending' %}Tidak ada tempat pending.
+            {% elif status_filter == 'rejected' %}Tidak ada tempat ditolak.
+            {% else %}Belum ada tempat.{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.btn-approve').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const id = this.dataset.id;
+        const action = this.dataset.action;
+        const label = action === 'approve' ? 'menyetujui' : 'menolak';
+
+        if (!confirm(`Yakin ${label} tempat ini?`)) return;
+
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        fetch(`/admin/api/places/${id}/approve`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({action: action})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+            else alert('Gagal: ' + JSON.stringify(data));
+        })
+        .catch(e => {
+            alert('Error: ' + e.message);
+            this.disabled = false;
+            this.innerHTML = action === 'approve'
+                ? '<i class="bi bi-check-lg"></i>'
+                : '<i class="bi bi-x-lg"></i>';
+        });
+    });
+});
+</script>
+{% endblock %}

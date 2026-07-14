@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Edit Artikel{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.profile', tab='articles') }}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item active">Edit Artikel</li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-1"><i class="bi bi-pencil me-2 text-warning"></i>Edit Artikel</h1>
+        <p class="text-secondary small mb-4">Status: 
+            <span class="badge bg-{{ 'warning' if article.status=='draft' else 'info' if article.status=='submitted' else 'success' if article.status=='published' else 'danger' }}">
+                {{ {'draft':'Draft','submitted':'Menunggu Approval','published':'Dipublikasi','rejected':'Ditolak'}.get(article.status, article.status) }}
+            </span>
+        </p>
+
+        <form method="POST" action="{{ url_for('article.edit_article', article_id=article.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="action" id="article-action" value="save_draft">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <!-- Existing photos preview -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Foto Saat Ini</label>
+                        <div class="d-flex gap-2 mb-2 flex-wrap">
+                            {% if article.image_1 %}
+                            <div style="position:relative"><img src="{{ article.image_1 }}" style="width:160px;height:100px;object-fit:cover;border-radius:6px" alt=""></div>
+                            {% endif %}
+                            {% if article.image_2 %}
+                            <div style="position:relative"><img src="{{ article.image_2 }}" style="width:160px;height:100px;object-fit:cover;border-radius:6px" alt=""></div>
+                            {% endif %}
+                            {% if article.image_3 %}
+                            <div style="position:relative"><img src="{{ article.image_3 }}" style="width:160px;height:100px;object-fit:cover;border-radius:6px" alt=""></div>
+                            {% endif %}
+                        </div>
+                        <label class="form-label small fw-medium mt-2">Upload Foto Baru (mengganti foto lama)</label>
+                        <input type="file" name="images" class="form-control preview-upload-multi" accept="image/*" multiple data-preview="preview-article-images" data-preview-limit="3">
+                        <div id="preview-article-images" class="article-upload-preview mt-2 preview-container" onclick="this.previousElementSibling.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.previousElementSibling.click();}" role="button" tabindex="0" aria-label="Pilih foto artikel baru">
+                            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="preview-placeholder">
+                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto baru belum dipilih — klik di sini</div>
+                            </div>
+                        </div>
+                        <div class="form-text small">Pilih maks 3 foto baru untuk mengganti foto yang sudah ada.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Judul Artikel <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required value="{{ article.title }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
+                        <select name="category" class="form-select" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            {% for cat in ['Tips','Review','Tutorial','Event','Berita','Peralatan','Rute','Nutrisi','Pemula','Lainnya'] %}
+                            <option value="{{ cat }}" {{ 'selected' if article.category==cat }}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Isi Artikel <span class="text-danger">*</span></label>
+                        <textarea name="content" class="form-control" rows="14" required>{{ article.content or '' }}</textarea>
+                        <div class="form-text small">Tulis dengan bahasa santai &mdash; pembaca kamu sesama pesepeda.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">YouTube (opsional)</label>
+                        <input type="url" name="youtube_embed" class="form-control" value="{{ article.youtube_embed or '' }}" placeholder="https://www.youtube.com/embed/xxxxx">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('auth.profile', tab='articles') }}" class="btn btn-outline-secondary">Batal</a>
+                <button type="submit" class="btn btn-outline-secondary" onclick="document.getElementById('article-action').value='save_draft'">
+                    <i class="bi bi-bookmark me-1"></i>Simpan Dulu
+                </button>
+                {% if article.status != 'published' %}
+                <button type="submit" class="btn btn-dark" onclick="document.getElementById('article-action').value='publish'">
+                    <i class="bi bi-send me-1"></i>Terbitkan
+                </button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

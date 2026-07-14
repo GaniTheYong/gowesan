@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}{{ place.title }} — Tempat{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('place.list_places') }}" class="text-decoration-none">Tempat</a></li>
+                <li class="breadcrumb-item active">{{ place.title[:40] }}</li>
+            </ol>
+        </nav>
+
+        <!-- Photo Gallery -->
+        {% if place.photos %}
+        <div class="mb-2">
+            <img id="gallery-primary" src="{{ place.photos[0].photo_url }}" class="gallery-primary rounded w-100" alt="{{ place.title }}">
+        </div>
+        {% if place.photos|length > 1 %}
+        <div class="d-flex gap-2 mb-4">
+            {% for p in place.photos[:4] %}
+            <img src="{{ p.photo_url }}" class="gallery-thumb rounded {{ 'active' if loop.first }}" alt="Foto {{ loop.index }}" data-full="{{ p.photo_url }}">
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Uploader Info -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            {% if place.author.avatar_url %}
+            <img src="{{ place.author.avatar_url }}" style="width:36px;height:36px;object-fit:cover;border-radius:50%" alt="{{ place.author.display_name }}">
+            {% else %}
+            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px">
+                <i class="bi bi-person text-dark"></i>
+            </div>
+            {% endif %}
+            <div>
+                <strong class="small">{{ place.author.display_name }}</strong>
+                <small class="text-secondary d-block">{{ place.created_at.strftime('%d %b %Y') if place.created_at else '' }}</small>
+            </div>
+        </div>
+
+        <h1 class="h3 mb-2">{{ place.title }}</h1>
+        <div class="d-flex gap-2 mb-3">
+            <span class="badge bg-success">{{ place.category }}</span>
+            {% if place.address %}
+            <span class="text-secondary small"><i class="bi bi-geo-alt me-1"></i>{{ place.address }}</span>
+            {% endif %}
+        </div>
+
+        <div class="mb-4" style="white-space:pre-wrap">{{ place.description }}</div>
+
+        <!-- Google Maps Link -->
+        {% if place.google_maps_url %}
+        <a href="{{ place.google_maps_url }}" target="_blank" class="btn btn-gmaps mb-3">
+            <i class="bi bi-google me-1"></i>Buka di Google Maps
+        </a>
+        {% endif %}
+
+        <!-- Map -->
+        {% if place.lat and place.lng %}
+        <div id="map" class="map-container" data-lat="{{ place.lat }}" data-lng="{{ place.lng }}" data-label="{{ place.title }}" data-zoom="15"></div>
+        {% endif %}
+
+        <!-- Review Form — hanya untuk uploader -->
+        {% if current_user.is_authenticated and current_user.id == place.author_id %}
+        <div class="card border mt-4">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-star me-2"></i>Tulis Review</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/api/place/{{ place.id }}/review">
+                    <div class="mb-3 text-center">
+                        <label class="form-label">Rating</label>
+                        <div class="star-rating justify-content-center">
+                            {% for i in range(5, 0, -1) %}
+                            <input type="radio" name="rating" value="{{ i }}" id="review-star-{{ i }}">
+                            <label for="review-star-{{ i }}" title="{{ i }} bintang"><i class="bi bi-star-fill"></i></label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <textarea name="review_text" class="form-control" rows="3" placeholder="Ceritakan pengalaman Anda di tempat ini..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-gowesan btn-sm"><i class="bi bi-send me-1"></i>Kirim Review</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Existing Reviews -->
+        {% if place.reviews %}
+        <h6 class="mt-4 mb-3">Review ({{ place.reviews|length }})</h6>
+        {% for r in place.reviews %}
+        <div class="card border mb-2">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>{{ r.user.display_name if r.user else 'Anonim' }}</strong>
+                        <div class="text-warning small">
+                            {% for i in range(r.rating|default(0)|int) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                            {% for i in range(5 - (r.rating|default(0)|int)) %}<i class="bi bi-star text-secondary"></i>{% endfor %}
+                        </div>
+                    </div>
+                    <small class="text-secondary">{{ r.created_at.strftime('%d %b %Y') if r.created_at else '' }}</small>
+                </div>
+                <p class="mb-0 mt-2 small">{{ r.review_text }}</p>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <!-- Comments -->
+        <hr class="my-4">
+        <h6 class="mb-3"><i class="bi bi-chat-dots me-2"></i>Komentar</h6>
+
+        {% if current_user.is_authenticated %}
+        <div class="card border mb-3">
+            <div class="card-body">
+                <form id="comment-form" data-place-id="{{ place.id }}">
+                    <div class="mb-2">
+                        <textarea name="body" class="form-control" rows="2" placeholder="Tulis komentar..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-gowesan btn-sm"><i class="bi bi-send me-1"></i>Kirim Komentar</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-secondary mb-3">Silakan <a href="{{ url_for('auth.login') }}">login</a> untuk menulis komentar.</p>
+        {% endif %}
+
+        <div id="comments-list">
+            {% for c in place.comments %}
+            <div class="card border mb-2">
+                <div class="card-body py-2">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        {% if c.user.avatar_url %}
+                        <img src="{{ c.user.avatar_url }}" style="width:24px;height:24px;object-fit:cover;border-radius:50%" alt="">
+                        {% else %}
+                        <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px"><i class="bi bi-person text-dark" style="font-size:12px"></i></div>
+                        {% endif %}
+                        <strong class="small">{{ c.user.display_name }}</strong>
+                        <small class="text-secondary">{{ c.created_at.strftime('%d %b %Y, %H:%M') if c.created_at else '' }}</small>
+                    </div>
+                    <p class="mb-0 small ms-4">{{ c.body }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not place.comments %}
+        <p class="text-secondary small" id="no-comments-msg">Belum ada komentar. Jadilah yang pertama!</p>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="card border sticky-top" style="top:80px">
+            <div class="card-body">
+                <!-- Like/Dislike -->
+                <div class="d-flex gap-2 mb-3">
+                    <button class="btn btn-sm btn-outline-secondary like-toggle {% if place.user_vote == 'like' %}liked{% endif %}"
+                            data-entity-type="place" data-entity-id="{{ place.id }}" data-vote="like">
+                        <i class="bi bi-hand-thumbs-up me-1"></i>
+                        <span id="like-count-place-{{ place.id }}">{{ place.likes|default(0) }}</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary like-toggle {% if place.user_vote == 'dislike' %}disliked{% endif %}"
+                            data-entity-type="place" data-entity-id="{{ place.id }}" data-vote="dislike">
+                        <i class="bi bi-hand-thumbs-down me-1"></i>
+                        <span id="dislike-count-place-{{ place.id }}">{{ place.dislikes|default(0) }}</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="modal" data-bs-target="#reportModal"
+                            data-report-type="place" data-report-id="{{ place.id }}">
+                        <i class="bi bi-flag me-1"></i>Laporkan
+                    </button>
+                </div>
+
+                <small class="text-secondary d-block mb-1">Bagikan:</small>
+                <div class="d-flex gap-2">
+                    <a href="https://wa.me/?text={{ (place.title + ' - ' + app_url + url_for('place.detail_place', place_id=place.id))|urlencode }}" target="_blank" class="share-btn share-wa" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                    <a href="https://t.me/share/url?url={{ (app_url + url_for('place.detail_place', place_id=place.id))|urlencode }}&text={{ place.title|urlencode }}" target="_blank" class="share-btn share-tg" title="Telegram"><i class="bi bi-telegram"></i></a>
+                    <a href="https://facebook.com/sharer/sharer.php?u={{ (app_url + url_for('place.detail_place', place_id=place.id))|urlencode }}" target="_blank" class="share-btn share-fb" title="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="https://twitter.com/intent/tweet?url={{ (app_url + url_for('place.detail_place', place_id=place.id))|urlencode }}&text={{ place.title|urlencode }}" target="_blank" class="share-btn share-tw" title="Twitter"><i class="bi bi-twitter"></i></a>
+                    <span class="share-btn share-copy" data-url="{{ app_url + url_for('place.detail_place', place_id=place.id) }}" title="Salin Link"><i class="bi bi-link-45deg"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade report-modal" id="reportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title"><i class="bi bi-flag-fill text-danger me-2"></i>Laporkan Konten</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="return submitReport(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="report-type" name="report_type">
+                    <input type="hidden" id="report-target-id" name="target_id">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Pelapor</label>
+                        <input type="text" name="reporter_name" class="form-control" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kontak</label>
+                        <input type="text" name="contact" class="form-control" required placeholder="Email atau nomor WA">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deskripsi Laporan</label>
+                        <textarea name="description" class="form-control" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-send me-1"></i>Kirim Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function submitReport(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = new FormData(form);
+    const reportType = data.get('report_type');
+    const targetId = data.get('target_id');
+    const url = '/' + reportType + 's/api/' + reportType + 's/' + targetId + '/report';
+    fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            reporter_name: data.get('reporter_name'),
+            contact: data.get('contact'),
+            description: data.get('description')
+        })
+    }).then(r => r.json()).then(d => {
+        alert(d.message || 'Laporan terkirim. Terima kasih!');
+        bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide();
+    }).catch(err => { alert('Gagal mengirim laporan. Coba lagi.'); });
+    return false;
+}
+
+// Comment form
+document.getElementById('comment-form')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var form = this;
+    var placeId = form.dataset.placeId;
+    var body = form.querySelector('textarea[name="body"]').value.trim();
+    if (!body) return;
+
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Mengirim...';
+
+    fetch('/places/api/places/' + placeId + '/comment', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({body: body})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) {
+            var noMsg = document.getElementById('no-comments-msg');
+            if (noMsg) noMsg.remove();
+
+            var list = document.getElementById('comments-list');
+            var div = document.createElement('div');
+            div.className = 'card border mb-2';
+            div.innerHTML = '<div class="card-body py-2">'
+                + '<div class="d-flex align-items-center gap-2 mb-1">'
+                + (d.comment.user_avatar
+                    ? '<img src="' + d.comment.user_avatar + '" style="width:24px;height:24px;object-fit:cover;border-radius:50%" alt="">'
+                    : '<div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px"><i class="bi bi-person text-dark" style="font-size:12px"></i></div>')
+                + '<strong class="small">' + d.comment.user_name + '</strong>'
+                + '<small class="text-secondary">' + d.comment.created_at + '</small>'
+                + '</div>'
+                + '<p class="mb-0 small ms-4">' + d.comment.body.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>'
+                + '</div>';
+            list.prepend(div);
+
+            form.querySelector('textarea[name="body"]').value = '';
+        } else {
+            alert(d.error || 'Gagal mengirim komentar.');
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Komentar';
+    })
+    .catch(function() {
+        alert('Error. Coba lagi.');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Komentar';
+    });
+});
+</script>
+{% endblock %}

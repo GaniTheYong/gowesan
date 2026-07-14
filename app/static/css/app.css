@@ -1,0 +1,440 @@
+/* ============================================
+   Gowesan v2 — Custom Styles
+   Dark theme + Forest Green accent
+   ============================================ */
+
+:root {
+    --gowesan-green: #2d6a4f;
+    --gowesan-green-light: #40916c;
+    --gowesan-green-dark: #1b4332;
+    --gowesan-green-bright: #52b788;
+    --gowesan-accent: #d8f3dc;
+    --gowesan-danger: #e63946;
+}
+
+/* === Navbar brand accent === */
+.navbar-brand {
+    color: var(--gowesan-green-bright) !important;
+}
+
+/* === Buttons === */
+.btn-gowesan {
+    background-color: var(--gowesan-green);
+    border-color: var(--gowesan-green);
+    color: #fff;
+}
+.btn-gowesan:hover, .btn-gowesan:focus {
+    background-color: var(--gowesan-green-light);
+    border-color: var(--gowesan-green-light);
+    color: #fff;
+}
+.btn-outline-gowesan {
+    color: var(--gowesan-green-bright);
+    border-color: var(--gowesan-green-bright);
+}
+.btn-outline-gowesan:hover {
+    background-color: var(--gowesan-green-bright);
+    color: #111;
+}
+
+/* === Card hover effects === */
+.card.gowesan-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border-color: rgba(45, 106, 79, 0.2);
+}
+.card.gowesan-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+.card.gowesan-card .card-img-top {
+    height: 200px;
+    object-fit: cover;
+}
+
+/* === Photo Gallery === */
+.gallery-primary {
+    width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    background: #1a1a1a;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.gallery-thumbnails {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+.gallery-thumb {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.2s, opacity 0.2s;
+    opacity: 0.7;
+}
+.gallery-thumb:hover,
+.gallery-thumb.active {
+    border-color: var(--gowesan-green-bright);
+    opacity: 1;
+}
+
+/* === Article upload preview === */
+.article-upload-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    min-height: 220px;
+    cursor: pointer;
+}
+.article-upload-preview--4col {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 575.98px) {
+    .article-upload-preview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        min-height: 140px;
+    }
+    .article-upload-preview--4col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .article-upload-preview__item {
+        border-radius: 8px;
+    }
+}
+.article-upload-placeholder {
+    grid-column: 1 / -1;
+    min-height: 220px;
+    padding: 1.5rem;
+    background: #f8f9fa;
+    border: 2px dashed #dee2e6;
+    border-radius: 12px;
+}
+.article-upload-preview__item {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid #dee2e6;
+    background: #f8f9fa;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+.article-upload-preview__image {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+/* === Map containers === */
+.map-container {
+    height: 400px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#map {
+    height: 400px;
+    width: 100%;
+    border-radius: 8px;
+    z-index: 1;
+}
+
+/* === SOS Button === */
+.btn-sos {
+    background-color: var(--gowesan-danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.25rem;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 50px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    animation: sos-pulse 1.5s infinite;
+    transition: transform 0.1s;
+}
+.btn-sos:hover {
+    color: #fff;
+    transform: scale(1.08);
+    animation: none;
+    box-shadow: 0 0 30px rgba(230, 57, 70, 0.7);
+}
+.btn-sos:active {
+    transform: scale(0.95);
+}
+
+@keyframes sos-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.6); }
+    70%  { box-shadow: 0 0 0 18px rgba(230, 57, 70, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0); }
+}
+
+/* === Invoice styling === */
+.invoice-container {
+    background: #1e1e1e;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+}
+.invoice-header {
+    border-bottom: 2px solid var(--gowesan-green);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+.invoice-item {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.invoice-total {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--gowesan-green-bright);
+}
+.payment-code {
+    font-family: monospace;
+    font-size: 1.1rem;
+    background: #111;
+    padding: 4px 12px;
+    border-radius: 4px;
+    color: var(--gowesan-green-bright);
+}
+
+/* === Community card === */
+.community-card {
+    text-align: center;
+    padding: 2rem 1.5rem;
+}
+.community-card .community-logo {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid var(--gowesan-green);
+    margin: 0 auto 1rem;
+}
+.community-card .member-count {
+    font-size: 0.85rem;
+    color: var(--gowesan-green-bright);
+}
+
+/* === Stats cards (admin) === */
+.stat-card {
+    border-left: 4px solid var(--gowesan-green);
+    transition: transform 0.2s;
+}
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+.stat-card .stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gowesan-green-bright);
+}
+.stat-card .stat-label {
+    color: #fff;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* === Event pace badges === */
+.pace-badge {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.pace-santai { background-color: #40916c; color: #fff; }
+.pace-sedang { background-color: #e09f3e; color: #111; }
+.pace-cepat  { background-color: #e63946; color: #fff; }
+
+/* === Like/Dislike buttons === */
+.btn-like, .btn-dislike {
+    transition: transform 0.15s;
+}
+.btn-like:active, .btn-dislike:active {
+    transform: scale(1.2);
+}
+.btn-like.liked {
+    color: var(--gowesan-green-bright);
+}
+.btn-dislike.disliked {
+    color: var(--gowesan-danger);
+}
+
+/* === Star rating === */
+.star-rating {
+    direction: rtl;
+    display: inline-flex;
+}
+.star-rating input {
+    display: none;
+}
+.star-rating label {
+    color: #555;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0 2px;
+    transition: color 0.15s;
+}
+.star-rating input:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+    color: #f4a261;
+}
+
+/* === Share buttons === */
+.share-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.1rem;
+    transition: transform 0.2s, opacity 0.2s;
+}
+.share-btn:hover { transform: scale(1.15); color: #fff; opacity: 0.9; }
+.share-wa   { background-color: #25D366; }
+.share-tg   { background-color: #0088cc; }
+.share-fb   { background-color: #1877f2; }
+.share-tw   { background-color: #1DA1F2; }
+.share-copy { background-color: #6c757d; cursor: pointer; }
+.share-report {
+    background: none;
+    color: #dc3545;
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: opacity 0.2s;
+    padding: 4px 8px;
+    border: 1px solid #dc3545;
+    border-radius: 6px;
+}
+.share-report:hover { opacity: 0.7; color: #dc3545; }
+
+/* === Search tabs === */
+.search-tabs .nav-link {
+    color: #aaa;
+}
+.search-tabs .nav-link.active {
+    background: var(--gowesan-green);
+    color: #fff;
+    border-color: var(--gowesan-green);
+}
+
+/* === Checkpoint row === */
+.checkpoint-row {
+    background: rgba(45, 106, 79, 0.1);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+}
+
+/* === Participant list === */
+.participant-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* === Article content === */
+.article-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 1rem 0;
+}
+.article-content {
+    line-height: 1.8;
+    font-size: 1.05rem;
+}
+.article-content p {
+    margin-bottom: 1rem;
+}
+
+/* === Checkbox bulk === */
+.bulk-check {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+/* === Tabs custom === */
+.tab-section {
+    display: none;
+}
+.tab-section.active {
+    display: block;
+}
+
+/* === Report modal === */
+.report-modal .modal-header {
+    border-bottom-color: var(--gowesan-danger);
+}
+
+/* === Google Maps link button === */
+.btn-gmaps {
+    background-color: #4285f4;
+    color: #fff;
+    border: none;
+}
+.btn-gmaps:hover {
+    background-color: #3367d6;
+    color: #fff;
+}
+
+/* === Misc === */
+.featured-ribbon {
+    position: absolute;
+    top: 10px;
+    right: -8px;
+    background: var(--gowesan-green-bright);
+    color: #111;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 3px;
+    z-index: 2;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #666;
+}
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #444;
+}
+
+/* Responsive thumbnail grid */
+@media (max-width: 576px) {
+    .gallery-thumbnails {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .community-card .community-logo {
+        width: 70px;
+        height: 70px;
+    }
+    .map-container, #map {
+        height: 250px;
+    }
+}
