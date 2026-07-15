@@ -55,7 +55,7 @@
                         <td><small>{{ s.city or '-' }}</small></td>
                         <td>
                             {% if s.wa_number %}
-                            <a href="https://wa.me/{{ s.wa_number|replace('+','')|replace('-','')|replace(' ','') }}" target="_blank" class="btn btn-outline-success btn-sm py-0 px-1">
+                            <a href="https://wa.me/{{ s.wa_number|wa_phone }}" target="_blank" class="btn btn-outline-success btn-sm py-0 px-1">
                                 <i class="bi bi-whatsapp"></i> <small>{{ s.wa_number }}</small>
                             </a>
                             {% else %}

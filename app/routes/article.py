@@ -13,7 +13,7 @@ from app.services.r2 import upload_to_r2, get_allowed_folder
 
 article_bp = Blueprint("article", __name__)
 
-ARTICLE_CATEGORIES = ["Road Bike", "Touring", "MTB", "Ebike", "Sepeda Lipat"]
+ARTICLE_CATEGORIES = ["Tips", "Review", "Tutorial", "Event", "Berita", "Peralatan", "Rute", "Nutrisi", "Pemula", "Lainnya"]
 
 
 @article_bp.route("")
@@ -21,12 +21,29 @@ def list_articles():
     page = request.args.get("page", 1, type=int)
     per_page = current_app.config["ITEMS_PER_PAGE"]
     category = request.args.get("category", "")
+    sort_by = request.args.get("sort", "newest")
+    q = request.args.get("q", "").strip()
 
     query = Article.query.filter_by(status="published")
-    if category and category in ARTICLE_CATEGORIES:
+
+    if category:
         query = query.filter_by(category=category)
 
-    articles = query.order_by(db.desc("created_at")).paginate(page=page, per_page=per_page, error_out=False)
+    if q:
+        query = query.filter(
+            db.or_(
+                Article.title.ilike(f"%{q}%"),
+                Article.content.ilike(f"%{q}%"),
+                Article.category.ilike(f"%{q}%"),
+            )
+        )
+
+    if sort_by == "popular":
+        query = query.order_by(db.desc("view_count"), db.desc("created_at"))
+    else:
+        query = query.order_by(db.desc("created_at"))
+
+    articles = query.paginate(page=page, per_page=per_page, error_out=False)
     return render_template("article/browse.html", articles=articles, categories=ARTICLE_CATEGORIES)
 
 

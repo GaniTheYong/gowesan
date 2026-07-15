@@ -77,6 +77,18 @@ def create_app(config_name=None):
             return "0"
     flask_app.jinja_env.filters["price"] = format_price
 
+    # WhatsApp link formatter — convert local Indo number to international
+    def wa_phone(value):
+        if not value:
+            return ""
+        num = str(value).replace(" ", "").replace("-", "").replace("+", "")
+        if num.startswith("0"):
+            num = "62" + num[1:]
+        elif not num.startswith("62"):
+            num = "62" + num
+        return num
+    flask_app.jinja_env.filters["wa_phone"] = wa_phone
+
     # Health check endpoint (exempt from rate limiting)
     @limiter.exempt
     @flask_app.route("/health")

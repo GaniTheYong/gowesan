@@ -16,43 +16,65 @@
     <p class="text-warning fw-bold mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Belum ada produk yang dijual di kota {{ searched_city }}. Silahkan <a href="{{ url_for('auth.login') }}" class="text-primary fw-bold">login</a> untuk menjual sesuatu di sini.</p>
 </div>
 <h5 class="fw-bold mt-4 mb-3">Produk yang saat ini ada:</h5>
-<div class="row g-3">
-    {% for l in all_listings %}
-    <div class="col-6 col-md-3">
-        <div class="card h-100 shadow-sm">
-            <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="position-relative d-block">
-                {% if l.status in ('sold', 'habis') %}<div class="position-absolute top-0 end-0 m-1"><span class="badge bg-danger">Terjual/Habis</span></div>{% endif %}
-                {% if l.primary_photo %}<img src="{{ l.primary_photo }}" class="card-img-top" style="height:180px;object-fit:cover">{% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="height:180px"><i class="bi bi-image text-secondary fs-1"></i></div>{% endif %}
-            </a>
-            <div class="card-body p-2">
-                <h6 class="card-title small mb-1 text-truncate"><a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-dark text-decoration-none">{{ l.title }}</a></h6>
-                <p class="text-success fw-bold small mb-1">{% if l.price %}Rp {{ l.price|price }}{% else %}-{% endif %}</p>
-                <div><span class="badge bg-light text-dark small">{{ l.category }}</span><span class="badge bg-light text-dark small ms-1">{{ l.condition }}</span></div>
+{% set grouped = all_listings|groupby('category') %}
+{% for category, category_items in grouped %}
+<div class="mb-4">
+    <h5 class="fw-bold border-bottom pb-2 mb-3 d-flex align-items-center">
+        <span class="badge bg-dark me-2">{{ category }}</span>
+        <small class="text-muted fw-normal">{{ category_items|length }} barang</small>
+    </h5>
+    <div class="row g-3">
+        {% for l in category_items %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="position-relative d-block">
+                    {% if l.status in ('sold', 'habis') %}<div class="position-absolute top-0 end-0 m-1"><span class="badge bg-danger">Terjual/Habis</span></div>{% endif %}
+                    {% if l.primary_photo %}<img src="{{ l.primary_photo }}" class="card-img-top" style="height:180px;object-fit:cover">{% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="height:180px"><i class="bi bi-image text-secondary fs-1"></i></div>{% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate"><a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-dark text-decoration-none">{{ l.title }}</a></h6>
+                    <p class="text-success fw-bold small mb-1">{% if l.price %}Rp {{ l.price|price }}{% else %}-{% endif %}</p>
+                    <div><span class="badge bg-light text-dark small">{{ l.category }}</span><span class="badge bg-light text-dark small ms-1">{{ l.condition }}</span></div>
+                </div>
             </div>
         </div>
+        {% endfor %}
     </div>
-    {% endfor %}
 </div>
+{% endfor %}
 
 {% else %}
-<!-- Normal listing -->
-<div class="row g-3">
-    {% for l in listings.items %}
-    <div class="col-6 col-md-3">
-        <div class="card h-100 shadow-sm">
-            <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="position-relative d-block">
-                {% if l.status in ('sold', 'habis') %}<div class="position-absolute top-0 end-0 m-1"><span class="badge bg-danger">Terjual/Habis</span></div>{% endif %}
-                {% if l.primary_photo %}<img src="{{ l.primary_photo }}" class="card-img-top" style="height:180px;object-fit:cover">{% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="height:180px"><i class="bi bi-image text-secondary fs-1"></i></div>{% endif %}
-            </a>
-            <div class="card-body p-2">
-                <h6 class="card-title small mb-1 text-truncate"><a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-dark text-decoration-none">{{ l.title }}</a></h6>
-                <p class="text-success fw-bold small mb-1">{% if l.price %}Rp {{ l.price|price }}{% else %}-{% endif %}</p>
-                <div><span class="badge bg-light text-dark small">{{ l.category }}</span><span class="badge bg-light text-dark small ms-1">{{ l.condition }}</span></div>
+<!-- Normal listing: grouped by category -->
+{% set grouped = listings.items|groupby('category') %}
+{% set has_items = grouped|length > 0 %}
+{% if not has_items %}
+<div class="col-12 text-center py-5 text-secondary"><i class="bi bi-shop display-3"></i><p>Belum ada listing.</p></div>
+{% endif %}
+{% for category, category_items in grouped %}
+<div class="mb-4">
+    <h5 class="fw-bold border-bottom pb-2 mb-3 d-flex align-items-center">
+        <span class="badge bg-dark me-2">{{ category }}</span>
+        <small class="text-muted fw-normal">{{ category_items|length }} barang</small>
+    </h5>
+    <div class="row g-3">
+        {% for l in category_items %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="position-relative d-block">
+                    {% if l.status in ('sold', 'habis') %}<div class="position-absolute top-0 end-0 m-1"><span class="badge bg-danger">Terjual/Habis</span></div>{% endif %}
+                    {% if l.primary_photo %}<img src="{{ l.primary_photo }}" class="card-img-top" style="height:180px;object-fit:cover">{% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="height:180px"><i class="bi bi-image text-secondary fs-1"></i></div>{% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate"><a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-dark text-decoration-none">{{ l.title }}</a></h6>
+                    <p class="text-success fw-bold small mb-1">{% if l.price %}Rp {{ l.price|price }}{% else %}-{% endif %}</p>
+                    <div><span class="badge bg-light text-dark small">{{ l.category }}</span><span class="badge bg-light text-dark small ms-1">{{ l.condition }}</span></div>
+                </div>
             </div>
         </div>
+        {% endfor %}
     </div>
-    {% else %}<div class="col-12 text-center py-5 text-secondary"><i class="bi bi-shop display-3"></i><p>Belum ada listing.</p></div>{% endfor %}
 </div>
+{% endfor %}
 {% if listings.pages > 1 %}<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">{% for p in range(1, listings.pages+1) %}<li class="page-item {{ 'active' if p==listings.page }}"><a class="page-link" href="?page={{ p }}&category={{ current_category }}&condition={{ current_condition }}&sort={{ current_sort }}">{{ p }}</a></li>{% endfor %}</ul></nav>{% endif %}
 {% endif %}
 {% endblock %}

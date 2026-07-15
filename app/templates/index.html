@@ -3,24 +3,14 @@
 {% block content %}
 
 <!-- Hero -->
-<section class="text-center py-5 mb-4 bg-light rounded-4">
-    <div class="container py-4">
-        <h1 class="display-5 fw-bold mb-3">
-            <span style="color:#4285F4;">K</span><span style="color:#EA4335;">o</span><span style="color:#FBBC05;">m</span><span style="color:#34A853;">u</span><span style="color:#4285F4;">n</span><span style="color:#EA4335;">i</span><span style="color:#FBBC05;">t</span><span style="color:#34A853;">a</span><span style="color:#4285F4;">s</span>
-            <span style="color:#EA4335;">P</span><span style="color:#FBBC05;">e</span><span style="color:#34A853;">s</span><span style="color:#4285F4;">e</span><span style="color:#EA4335;">p</span><span style="color:#FBBC05;">e</span><span style="color:#34A853;">d</span><span style="color:#4285F4;">a</span>
-            <span style="color:#EA4335;">I</span><span style="color:#FBBC05;">n</span><span style="color:#34A853;">d</span><span style="color:#4285F4;">o</span><span style="color:#EA4335;">n</span><span style="color:#FBBC05;">e</span><span style="color:#34A853;">s</span><span style="color:#4285F4;">i</span><span style="color:#EA4335;">a</span>
-        </h1>
-        <p class="lead text-secondary mb-4">Event, marketplace, tips bersepeda, dan tempat nongkrong favorit — semua dalam satu platform.</p>
-        <div class="d-flex justify-content-center gap-2">
-            {% if not current_user.is_authenticated %}
-            <a href="{{ url_for('auth.register') }}" class="btn btn-dark btn-lg"><i class="bi bi-person-plus me-2"></i>Member Gratis</a>
-            {% endif %}
-            <form action="{{ url_for('main.search') }}" method="GET" class="d-flex" style="max-width:400px;width:100%">
-                <div class="input-group input-group-lg">
-                    <input type="text" name="q" class="form-control" placeholder="Mau cari apa" aria-label="Cari" required>
-                    <button class="btn btn-outline-dark" type="submit"><i class="bi bi-search"></i></button>
-                </div>
-            </form>
+<section class="mb-3 bg-light rounded-4" style="padding-top:6px;padding-bottom:6px;">
+    <div class="container d-flex align-items-center justify-content-center gap-2 gap-md-3 px-2" style="padding-top:4px;padding-bottom:2px;">
+        <img src="{{ url_for('static', filename='img/logo-icon.jpg') }}" alt="Gowesan" class="flex-shrink-0 hero-logo" style="border-radius:10px;">
+        <div class="text-start lh-sm">
+            <div class="fw-bold hero-title" style="color:#F97A17;line-height:1.25;">
+                Komunitas Pesepeda Indonesia
+            </div>
+            <p class="text-secondary mb-0 hero-subtitle" style="line-height:1.3;">Event Sepeda, Jualan Peralatan Sepeda, tips, serta Tempat Bagus Favorit Saat Bersepeda.</p>
         </div>
     </div>
 </section>
@@ -28,10 +18,7 @@
 <!-- Listing Terbaru -->
 {% if listings %}
 <section class="mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-shop me-2"></i>Marketplace Terbaru</h5>
-        <a href="{{ url_for('listing.list_listings') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya</a>
-    </div>
+    <h5 class="fw-bold mb-3"><i class="bi bi-shop me-2"></i>Marketplace Terbaru</h5>
     <div class="row g-3">
         {% for listing in listings %}
         <div class="col-6 col-md-3">
@@ -53,16 +40,16 @@
         </div>
         {% endfor %}
     </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('listing.list_listings') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
 </section>
 {% endif %}
 
 <!-- Tempat Bagus - Ramah Pesepeda -->
 {% if places %}
 <section class="mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Tempat Bagus - Ramah Pesepeda</h5>
-        <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya</a>
-    </div>
+    <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt me-2"></i>Tempat Bagus - Ramah Pesepeda</h5>
     <div class="row g-3">
         {% for place in places %}
         <div class="col-6 col-md-3">
@@ -89,16 +76,16 @@
         </div>
         {% endfor %}
     </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
 </section>
 {% endif %}
 
 <!-- Event Mendatang -->
 {% if events %}
 <section class="mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-calendar-event me-2"></i>Event Mendatang</h5>
-        <a href="{{ url_for('event.list_events') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya</a>
-    </div>
+    <h5 class="fw-bold mb-3"><i class="bi bi-calendar-event me-2"></i>Event Mendatang</h5>
     <div class="row g-3">
         {% for event in events %}
         <div class="col-6 col-md-4">
@@ -128,16 +115,16 @@
         </div>
         {% endfor %}
     </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('event.list_events') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
 </section>
 {% endif %}
 
 <!-- Artikel Tips -->
 {% if articles %}
 <section class="mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-book me-2"></i>Tips Bersepeda</h5>
-        <a href="{{ url_for('article.list_articles') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya</a>
-    </div>
+    <h5 class="fw-bold mb-3"><i class="bi bi-book me-2"></i>Tips Bersepeda</h5>
     <div class="row g-3">
         {% for article in articles %}
         <div class="col-6 col-md-3">
@@ -160,6 +147,9 @@
             </div>
         </div>
         {% endfor %}
+    </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('article.list_articles') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
 </section>
 {% endif %}

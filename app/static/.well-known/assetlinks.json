@@ -1,13 +1,11 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.gowesan.app.twa",
-      "sha256_cert_fingerprints": [
-        "REPLACE_WITH_YOUR_RELEASE_KEY_SHA256",
-        "REPLACE_WITH_YOUR_DEBUG_KEY_SHA256"
-      ]
-    }
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.gowesan.app.twa",
+    "sha256_cert_fingerprints": [
+      "10e38975db6f496642499740d5e9f4e5795d49fedac83695c186b96d92020bdd",
+      "dac8c41e721ed2c0f05d8e638ea4537212ccd55c0c8baefbcfb1769657aecbfe"
+    ]
   }
-]
+}]

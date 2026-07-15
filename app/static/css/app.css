@@ -425,6 +425,118 @@
     color: #444;
 }
 
+/* Extra small buttons & inputs */
+.btn-xs {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    border-radius: 0.3rem;
+}
+.input-group-xs > .form-control,
+.input-group-xs > .input-group-text,
+.input-group-xs > .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    border-radius: 0.3rem;
+}
+
+/* Tab navigation — icon + text tab style */
+.tab-nav {
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-nav-inner {
+    min-width: max-content;
+}
+.tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0.35rem 0.4rem 0.25rem;
+    color: #6b7280;
+    text-decoration: none;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    min-width: 60px;
+}
+.tab-item .tab-icon {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 0.1rem;
+}
+.tab-item span {
+    color: #6b7280;
+    white-space: nowrap;
+}
+.tab-item.active {
+    border-bottom-color: #03AC0E;
+}
+.tab-item.active span {
+    color: #03AC0E;
+}
+.tab-item:hover span {
+    color: #374151;
+}
+@media (min-width: 768px) {
+    .tab-item {
+        flex-direction: row;
+        gap: 0.45rem;
+        padding: 0.45rem 0.9rem;
+        font-size: 1rem;
+        min-width: auto;
+    }
+    .tab-item .tab-icon {
+        width: 32px;
+        height: 32px;
+        margin-bottom: 0;
+    }
+}
+
+/* Tight spacing below header */
+.main-tight {
+    padding-top: 2px;
+    padding-bottom: 4px;
+}
+@media (min-width: 768px) {
+    .main-tight {
+        padding-top: 4px;
+        padding-bottom: 6px;
+    }
+}
+
+/* Hero section — responsive logo + text */
+.hero-logo {
+    height: 42px;
+    width: 42px;
+}
+.hero-title {
+    font-size: 0.9rem;
+}
+.hero-subtitle {
+    font-size: 0.67rem;
+}
+@media (min-width: 768px) {
+    .hero-logo {
+        height: 54px;
+        width: 54px;
+    }
+    .hero-title {
+        font-size: 1.25rem;
+    }
+    .hero-subtitle {
+        font-size: 0.76rem;
+    }
+}
+
 /* Responsive thumbnail grid */
 @media (max-width: 576px) {
     .gallery-thumbnails {

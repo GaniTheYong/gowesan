@@ -43,7 +43,7 @@
 <!-- Article Grid -->
 <div class="row g-3">
     {% for article in articles %}
-    <div class="col-md-4 col-lg-3">
+    <div class="col-6 col-md-4 col-lg-3">
         <div class="card h-100 shadow-sm">
             <a href="{{ url_for('article.detail_article', article_id=article.id) }}">
             {% if article.image_1 %}
