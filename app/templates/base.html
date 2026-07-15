@@ -26,31 +26,32 @@
 </head>
 <body>
     <!-- Top bar -->
-    <div class="bg-dark sticky-top">
+    <div class="bg-white sticky-top" style="border-bottom:1px solid #e5e7eb;">
         <div class="container">
-            <div class="d-flex align-items-center gap-2 py-1 flex-wrap flex-lg-nowrap">
-            <!-- Search -->
-                <form class="d-flex flex-shrink-0 flex-grow-1 flex-lg-grow-0" action="{{ url_for('main.search') }}" method="GET" style="max-width:340px">
-                    <div class="input-group input-group-sm input-group-xs w-100">
-                        <input class="form-control" type="search" name="q" placeholder="Cari..." aria-label="Cari" value="{{ request.args.get('q', '') }}">
-                        <button class="btn btn-outline-light btn-xs" type="submit"><i class="bi bi-search"></i></button>
+            <div class="d-flex align-items-center gap-2 gap-md-3 py-1">
+                <!-- Logo + Title + Subtitle -->
+                <a class="d-flex align-items-center gap-2 text-decoration-none flex-grow-1" href="{{ url_for('main.index') }}" style="min-width:0;">
+                    <img src="{{ url_for('static', filename='img/logo-icon.jpg') }}" alt="Gowesan" class="flex-shrink-0 top-logo" style="border-radius:10px;">
+                    <div class="lh-sm" style="min-width:0;">
+                        <div class="fw-bold top-title" style="color:#F97A17;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Komunitas Pesepeda Indonesia</div>
+                        <div class="top-subtitle text-truncate" style="color:#111;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Event Sepeda, Jualan Peralatan Sepeda, tips, serta Tempat Bagus Favorit Saat Bersepeda.</div>
                     </div>
-                </form>
-            <!-- Member Area -->
-            <a class="btn btn-outline-light btn-xs flex-shrink-0 text-white text-nowrap" href="{{ url_for('auth.dashboard') if current_user.is_authenticated else url_for('auth.login') }}">
-                <i class="bi bi-person-fill me-1"></i>Member Area
-            </a>
-            <!-- PWA Install -->
-            <button id="pwa-install-btn" class="btn p-0 border-0 flex-shrink-0" style="display:none;background:none;">
-                <img src="{{ url_for('static', filename='img/logo-icon.jpg') }}" alt="Install" height="28" style="border-radius:6px;">
-            </button>
+                </a>
+                <!-- Member Area -->
+                <a class="btn btn-outline-dark btn-xs flex-shrink-0 text-nowrap" style="border-color:#d1d5db;" href="{{ url_for('auth.dashboard') if current_user.is_authenticated else url_for('auth.login') }}">
+                    <i class="bi bi-person-fill me-1"></i>Member Area
+                </a>
+                <!-- PWA Install -->
+                <button id="pwa-install-btn" class="btn p-0 border-0 flex-shrink-0" style="display:none;background:none;">
+                    <img src="{{ url_for('static', filename='img/logo-icon.jpg') }}" alt="Install" height="24" style="border-radius:6px;">
+                </button>
             </div>
         </div>
         <!-- Tab navigation -->
         {% set nav_tabs = [
-            ('main.index', 'home', 'Home', 'Beranda'),
-            ('listing.list_listings', 'jualan', 'Jualan', 'Marketplace'),
-            ('place.list_places', 'tempat', 'Tempat Bagus', 'Tempat'),
+            ('main.index', 'home', 'Home', 'Home'),
+            ('listing.list_listings', 'jualan', 'Jualan', 'Jualan'),
+            ('place.list_places', 'tempat', 'Tempat Bagus', 'Tempat Bagus'),
             ('event.list_events', 'event', 'Event', 'Event'),
             ('community.list_communities', 'komunitas', 'Komunitas', 'Komunitas'),
         ] %}
@@ -66,6 +67,18 @@
                     {% endfor %}
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Search bar -->
+    <div class="bg-white py-2">
+        <div class="container">
+            <form class="d-flex" action="{{ url_for('main.search') }}" method="GET" style="max-width:100%;">
+                <div class="input-group input-group-sm w-100">
+                    <input class="form-control" type="search" name="q" placeholder="Cari event, jualan, tempat bagus..." aria-label="Cari" value="{{ request.args.get('q', '') }}" style="background:#f3f4f6;border-color:#d1d5db;border-radius:8px 0 0 8px;">
+                    <button class="btn btn-outline-secondary btn-xs" type="submit" style="border-radius:0 8px 8px 0;"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
         </div>
     </div>
 

@@ -1,13 +1,44 @@
-{% extends "base.html" %}{% block title %}Marketplace{% endblock %}
+{% extends "base.html" %}{% block title %}Jualan{% endblock %}
 {% block content %}
-<h4 class="fw-bold mb-1"><i class="bi bi-shop me-2"></i>Marketplace Barang Sepeda</h4>
-<p class="mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Marketplace ini tidak menangani transaksi pembelian dan pengiriman. Anda perlu kontak penjual dan atur pembayaran yang aman dengan penjual.</p>
-<form class="row g-2 mb-4 mt-2">
-    <div class="col-md-2"><input type="text" name="location" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ request.args.get('location','') }}" autocomplete="off"></div>
-    <div class="col-md-3"><select name="category" class="form-select form-select-sm"><option value="">Semua Kategori</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if current_category==c }}>{{ c }}</option>{% endfor %}</select></div>
-    <div class="col-md-2"><select name="condition" class="form-select form-select-sm"><option value="">Semua Kondisi</option>{% for c in conditions %}<option value="{{ c }}" {{ 'selected' if current_condition==c }}>{{ c }}</option>{% endfor %}</select></div>
-    <div class="col-md-2"><select name="sort" class="form-select form-select-sm"><option value="newest" {{ 'selected' if current_sort=='newest' }}>Terbaru</option><option value="cheapest" {{ 'selected' if current_sort=='cheapest' }}>Termurah</option><option value="expensive" {{ 'selected' if current_sort=='expensive' }}>Termahal</option></select></div>
-    <div class="col-md-2"><button type="submit" class="btn btn-dark btn-sm w-100">Filter</button></div>
+<h4 class="fw-bold mb-1" style="color:#F97A17;">Jualan Peralatan Sepeda</h4>
+<p class="mb-3 small-text-mobile"><i class="bi bi-exclamation-triangle me-1"></i>Marketplace ini tidak menangani transaksi pembelian dan pengiriman. Anda perlu kontak penjual dan atur pembayaran yang aman dengan penjual.</p>
+
+<!-- Category Icon Links -->
+<div class="d-flex flex-wrap gap-2 mb-3 category-links">
+    {% for cat in display_categories %}
+    <a href="{{ url_for('listing.list_listings', category=cat, q=current_q, location=request.args.get('location','')) }}"
+       class="category-chip {{ 'active' if current_category == cat }}"
+       data-category="{{ cat }}">
+        <img src="{{ url_for('static', filename='icons/categories/' + cat|lower + '.png') }}" class="category-chip-icon" alt="{{ cat }}">
+        <span>{{ cat }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Search + City Filter Bar -->
+<form class="search-bar mb-3" action="{{ url_for('listing.list_listings') }}" method="get">
+    {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+    <div class="search-bar-inner">
+        <input type="text" name="q" class="search-input" placeholder="Cari barang sepeda..." value="{{ current_q }}" autocomplete="off">
+        <div class="city-selector-wrapper">
+            <input type="text" id="cityInput" name="location"
+                   class="search-input city-input"
+                   placeholder="Ketik kota..."
+                   value="{{ searched_city }}"
+                   autocomplete="off">
+            <div class="city-dropdown" id="cityDropdown">
+                <div class="city-option city-option-type" data-value="" data-action="type">✏️ Ketik Kota aja</div>
+                {% for city in city_list %}
+                <div class="city-option" data-value="{{ city }}">{{ city }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        <button type="submit" class="search-btn" title="Cari">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </button>
+    </div>
 </form>
 
 {% if all_listings is not none %}
@@ -75,6 +106,139 @@
     </div>
 </div>
 {% endfor %}
-{% if listings.pages > 1 %}<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">{% for p in range(1, listings.pages+1) %}<li class="page-item {{ 'active' if p==listings.page }}"><a class="page-link" href="?page={{ p }}&category={{ current_category }}&condition={{ current_condition }}&sort={{ current_sort }}">{{ p }}</a></li>{% endfor %}</ul></nav>{% endif %}
+{% if listings.pages > 1 %}
+<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">
+{% for p in range(1, listings.pages+1) %}
+<li class="page-item {{ 'active' if p==listings.page }}">
+    <a class="page-link" href="?page={{ p }}&category={{ current_category }}&q={{ current_q }}&location={{ searched_city }}&sort={{ current_sort }}">{{ p }}</a>
+</li>
+{% endfor %}
+</ul></nav>
 {% endif %}
+{% endif %}
+
+<!-- City list + JS -->
+<script>
+// City data (unique cities from listing locations)
+const CITY_LIST = {{ city_list|tojson }};
+</script>
+
+<style>
+/* Category chips */
+.category-links { align-items: center; }
+.category-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8);
+    text-decoration: none; font-size: 0.82rem; font-weight: 500;
+    border: 1px solid transparent; transition: all 0.15s;
+}
+.category-chip:hover { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.2); }
+.category-chip.active { background: rgba(3,172,14,0.2); color: #03AC0E; border-color: #03AC0E; }
+.category-chip-icon { width: 22px; height: 22px; border-radius: 4px; }
+@media (min-width: 768px) {
+    .category-chip { font-size: 0.9rem; padding: 7px 16px; }
+    .category-chip-icon { width: 26px; height: 26px; }
+}
+
+/* Search bar */
+.search-bar-inner {
+    display: flex; align-items: center; gap: 0;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px; overflow: hidden;
+}
+.search-input {
+    background: transparent; border: none; color: #fff;
+    padding: 10px 14px; font-size: 0.85rem; outline: none;
+    flex: 1; min-width: 0;
+}
+.search-input::placeholder { color: rgba(255,255,255,0.45); }
+.city-selector-wrapper { position: relative; flex-shrink: 0; }
+.city-input {
+    border-left: 1px solid rgba(255,255,255,0.15); width: 180px; flex: none;
+}
+.city-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #1e1e1e; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px; max-height: 240px; overflow-y: auto;
+    z-index: 100; margin-top: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.city-dropdown.show { display: block; }
+.city-option {
+    padding: 8px 14px; cursor: pointer; color: rgba(255,255,255,0.8);
+    font-size: 0.82rem; transition: background 0.1s;
+}
+.city-option:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.city-option-type { color: #03AC0E; font-style: italic; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.search-btn {
+    background: #03AC0E; border: none; color: #fff;
+    padding: 10px 16px; cursor: pointer; display: flex; align-items: center;
+    transition: background 0.15s;
+}
+.search-btn:hover { background: #02910B; }
+@media (max-width: 575px) {
+    .city-input { width: 120px; }
+    .search-input { padding: 9px 10px; font-size: 0.78rem; }
+    .search-btn { padding: 9px 12px; }
+    .category-chip { padding: 4px 10px; font-size: 0.72rem; gap: 4px; }
+    .category-chip-icon { width: 18px; height: 18px; }
+}
+</style>
+
+<script>
+// City dropdown behavior
+(function() {
+    const input = document.getElementById('cityInput');
+    const dropdown = document.getElementById('cityDropdown');
+    let selectedValue = input.value;
+    let typingMode = false;
+
+    function showDropdown() {
+        dropdown.classList.add('show');
+        filterOptions(input.value);
+    }
+    function hideDropdown() { dropdown.classList.remove('show'); }
+    function filterOptions(filter) {
+        const options = dropdown.querySelectorAll('.city-option:not(.city-option-type)');
+        const f = filter.toLowerCase();
+        options.forEach(opt => {
+            opt.style.display = opt.dataset.value.toLowerCase().includes(f) ? '' : 'none';
+        });
+    }
+
+    input.addEventListener('focus', () => {
+        if (!typingMode) showDropdown();
+    });
+    input.addEventListener('input', () => {
+        if (!dropdown.classList.contains('show')) showDropdown();
+        filterOptions(input.value);
+        typingMode = true;
+    });
+    input.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!dropdown.classList.contains('show')) showDropdown();
+    });
+
+    dropdown.addEventListener('click', (e) => {
+        const opt = e.target.closest('.city-option');
+        if (!opt) return;
+        if (opt.dataset.action === 'type') {
+            typingMode = true;
+            input.value = '';
+            input.placeholder = 'Ketik kota...';
+            input.focus();
+            filterOptions('');
+        } else {
+            input.value = opt.dataset.value;
+            selectedValue = opt.dataset.value;
+            typingMode = false;
+            hideDropdown();
+        }
+    });
+    // Click outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.city-selector-wrapper')) hideDropdown();
+    });
+})();
+</script>
 {% endblock %}

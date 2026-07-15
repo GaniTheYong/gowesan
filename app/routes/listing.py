@@ -15,6 +15,7 @@ from app.services.r2 import upload_to_r2, get_allowed_folder, get_r2_client
 listing_bp = Blueprint("listing", __name__)
 
 CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Jersey", "Lainnya"]
+DISPLAY_CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Jersey"]  # without "Lainnya" & "Semua"
 CONDITIONS = ["Baru", "Bekas"]
 
 
@@ -26,9 +27,9 @@ def list_listings():
     page = request.args.get("page", 1, type=int)
     per_page = current_app.config["ITEMS_PER_PAGE"]
     category = request.args.get("category", "")
-    condition = request.args.get("condition", "")
     location = request.args.get("location", "")
     sort = request.args.get("sort", "newest")
+    q = request.args.get("q", "").strip()
 
     # Published + recently sold/habis (within 10 days)
     from datetime import timedelta
@@ -42,10 +43,15 @@ def list_listings():
 
     if category and category in CATEGORIES:
         query = query.filter_by(category=category)
-    if condition and condition in CONDITIONS:
-        query = query.filter_by(condition=condition)
     if location:
         query = query.filter(Listing.location.ilike(f"%{location}%"))
+    if q:
+        query = query.filter(
+            db.or_(
+                Listing.title.ilike(f"%{q}%"),
+                Listing.description.ilike(f"%{q}%"),
+            )
+        )
 
     if sort == "cheapest":
         query = query.order_by(Listing.price.asc())
@@ -55,6 +61,15 @@ def list_listings():
         query = query.order_by(db.desc("published_at"))
 
     listings = query.paginate(page=page, per_page=per_page, error_out=False)
+
+    # Collect unique cities for the dropdown
+    from sqlalchemy import func as sa_func
+    city_rows = db.session.query(Listing.location).filter(
+        Listing.location.isnot(None),
+        Listing.location != "",
+        Listing.status.in_(["published", "sold", "habis"])
+    ).distinct().order_by(Listing.location).all()
+    city_list = sorted(set(row[0].strip() for row in city_rows if row[0] and row[0].strip()))
 
     # Fallback: if filtered by city but no results, show random all listings
     all_listings = None
@@ -67,8 +82,6 @@ def list_listings():
         )
         if category and category in CATEGORIES:
             q2 = q2.filter_by(category=category)
-        if condition and condition in CONDITIONS:
-            q2 = q2.filter_by(condition=condition)
         if sort == "cheapest":
             q2 = q2.order_by(Listing.price.asc())
         elif sort == "expensive":
@@ -83,10 +96,11 @@ def list_listings():
         all_listings=all_listings,
         searched_city=location,
         categories=CATEGORIES,
-        conditions=CONDITIONS,
+        display_categories=DISPLAY_CATEGORIES,
         current_category=category,
-        current_condition=condition,
         current_sort=sort,
+        current_q=q,
+        city_list=city_list,
     )
 
 

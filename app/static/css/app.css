@@ -515,25 +515,50 @@
 
 /* Hero section — responsive logo + text */
 .hero-logo {
-    height: 42px;
-    width: 42px;
+    height: 48px;
+    width: 48px;
+}
+/* Top bar logo, title, subtitle */
+.top-logo {
+    height: 40px;
+    width: 40px;
+}
+.top-title {
+    font-size: 0.78rem;
+}
+.top-subtitle {
+    font-size: 0.6rem;
+}
+@media (min-width: 768px) {
+    .top-logo {
+        height: 50px;
+        width: 50px;
+    }
+    .top-title {
+        font-size: 1rem;
+    }
+    .top-subtitle {
+        font-size: 0.72rem;
+    }
 }
 .hero-title {
     font-size: 0.9rem;
 }
 .hero-subtitle {
     font-size: 0.67rem;
+    color: #111;
 }
 @media (min-width: 768px) {
     .hero-logo {
-        height: 54px;
-        width: 54px;
+        height: 64px;
+        width: 64px;
     }
     .hero-title {
         font-size: 1.25rem;
     }
     .hero-subtitle {
-        font-size: 0.76rem;
+        font-size: 0.85rem;
+        color: #111;
     }
 }
 
@@ -548,5 +573,12 @@
     }
     .map-container, #map {
         height: 250px;
+    }
+}
+
+/* Mobile text sizing */
+@media (max-width: 767.98px) {
+    .small-text-mobile {
+        font-size: 0.75rem;
     }
 }
