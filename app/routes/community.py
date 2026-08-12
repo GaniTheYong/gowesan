@@ -33,7 +33,18 @@ def detail_community(community_id):
         if not community.is_member(current_user.id) and not community.is_admin_of(current_user.id):
             flash("Komunitas ini bersifat tertutup.", "warning")
             return redirect(url_for("community.list_communities"))
-    return render_template("community/detail.html", community=community)
+
+    # Pre-fetch to avoid bool() on dynamic query in template (breaks in SQLAlchemy 2.0)
+    members = community.members.filter_by(status="approved").all()
+    is_member = current_user.is_authenticated and any(m.user_id == current_user.id for m in members)
+    is_admin = current_user.is_authenticated and any(m.user_id == current_user.id and m.role in ("creator", "admin") for m in members)
+
+    return render_template("community/detail.html",
+                         community=community,
+                         members=members,
+                         member_count=len(members),
+                         is_member=is_member,
+                         is_admin=is_admin)
 
 
 # ── Create ──
@@ -104,7 +115,22 @@ def create_community():
             db.session.add(CommunityPhoto(community_id=community.id, photo_url=url, sort_order=i))
 
         db.session.commit()
-        flash(f"Komunitas '{name}' berhasil dibuat! 🎉", "success")
+
+        # Award credits for creating community
+        from app.models.setting import SiteSetting
+        from app.models.credit import CreditTransaction
+        credit_amount = SiteSetting.get_int("community_publish_credit", 40)
+        if credit_amount > 0:
+            current_user.credits = (current_user.credits or 0) + credit_amount
+            db.session.add(CreditTransaction(
+                user_id=current_user.id,
+                type="purchase",
+                amount=credit_amount,
+                description=f"Credit Komunitas dibuat: {community.name}"
+            ))
+            db.session.commit()
+
+        flash(f"Komunitas '{name}' berhasil dibuat! 🎉 +{credit_amount} credit", "success")
         return redirect(url_for("auth.profile", tab="communities"))
 
     # GET — pre-populate defaults
@@ -113,9 +139,12 @@ def create_community():
         "contact_person_phone": current_user.phone or "",
         "city": current_user.city or "",
     }
+    from app.models.setting import SiteSetting
+    community_publish_credit = SiteSetting.get_int("community_publish_credit", 40)
     return render_template("community/create.html",
                          default_rules=COMMUNITY_DEFAULT_RULES,
                          defaults=defaults,
+                         community_publish_credit=community_publish_credit,
                          bike_types_list=["Road Bike","MTB","Touring/Gravel","Sepeda Lipat","Ebike","Fixie"])
 
 
