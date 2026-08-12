@@ -39,7 +39,7 @@
 
         <!-- Rules -->
         {% if community.rules %}
-        <div class="card mb-4" style="background:#F97A17;border:1px solid #F97A17;">
+        <div class="card mb-4" style="background:#fff;border:1px solid #F97A17;">
             <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.3);">
                 <h6 class="mb-0"><i class="bi bi-list-check me-2 text-success"></i>Peraturan Komunitas</h6>
             </div>
@@ -64,9 +64,9 @@
         <!-- Member List -->
         <h5 class="mb-3"><i class="bi bi-people-fill me-2 text-success"></i>Anggota ({{ member_count }})</h5>
         {% if members %}
-        <div class="list-group list-group-flush rounded mb-4" style="background:#F97A17;">
+        <div class="list-group list-group-flush rounded mb-4" style="background:#fff;">
             {% for member in members %}
-            <div class="list-group-item text-white d-flex align-items-center gap-3" style="background:#F97A17;border:1px solid #F97A17;">
+            <div class="list-group-item d-flex align-items-center gap-3" style="background:#fff;border:1px solid #e5e7eb;">
                 {% if member.user.avatar_url %}
                 <img src="{{ member.user.avatar_url }}" class="participant-avatar" alt="{{ member.user.display_name }}">
                 {% else %}
@@ -91,7 +91,7 @@
 
     <!-- Sidebar -->
     <div class="col-lg-4">
-        <div class="card sticky-top" style="background:#F97A17;border:1px solid #F97A17;top:80px">
+        <div class="card sticky-top" style="background:#fff;border:1px solid #F97A17;top:80px">
             <div class="card-body text-center">
                 {% if current_user.is_authenticated %}
                     {% if is_member %}
@@ -101,11 +101,9 @@
                         </button>
                     </form>
                     {% else %}
-                    <form method="POST" action="{{ url_for('community.join_community', community_id=community.id) }}" class="mb-3">
-                        <button type="submit" class="btn btn-gowesan w-100">
-                            <i class="bi bi-person-plus me-1"></i>Gabung Komunitas
-                        </button>
-                    </form>
+                    <button type="button" class="btn btn-gowesan w-100 mb-3" data-bs-toggle="modal" data-bs-target="#joinModal">
+                        <i class="bi bi-person-plus me-1"></i>Gabung Komunitas
+                    </button>
                     {% endif %}
 
 
@@ -118,4 +116,49 @@
         </div>
     </div>
 </div>
+
+<!-- Hidden rules for modal -->
+{% if community.rules %}
+<div id="rules-text" class="d-none">{{ community.rules }}</div>
+{% else %}
+<div id="rules-text" class="d-none">Tidak ada aturan khusus.</div>
+{% endif %}
+
+<!-- Join Modal -->
+{% if current_user.is_authenticated and not is_member %}
+<div class="modal fade" id="joinModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="fw-bold mb-0">Gabung {{ community.name }}</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('community.join_community', community_id=community.id) }}" onsubmit="var b=document.getElementById('join-submit-btn');if(b){b.disabled=true;b.innerHTML='<span class=spinner-border spinner-border-sm></span> Mengirim...'}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Nama</label>
+                        <input type="text" class="form-control" value="{{ current_user.display_name }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Alasan Bergabung <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required placeholder="Kenapa kamu ingin bergabung dengan komunitas ini?"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="agree_rules" id="agree_rules" required>
+                            <label class="form-check-label small" for="agree_rules">
+                                Saya setuju dengan <a href="#" onclick="alert(document.getElementById('rules-text').textContent);return false;" class="text-decoration-none">aturan komunitas</a>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="join-submit-btn" class="btn btn-gowesan btn-sm">Kirim Permintaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
