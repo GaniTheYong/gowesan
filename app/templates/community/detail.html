@@ -108,7 +108,7 @@
 
 
                 {% else %}
-                {% set next_url = url_for('community.detail_community', community_id=community.id) %}
+                {% set next_url = url_for('community.detail_community', community_id=community.id) ~ '?join=1' %}
                 <a href="{{ url_for('auth.login', next=next_url) }}" class="btn btn-gowesan w-100">
                     <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Gabung
                 </a>
@@ -162,4 +162,16 @@
     </div>
 </div>
 {% endif %}
+<script>
+// Auto-open join modal setelah login redirect
+if (window.location.search.includes('join=1')) {
+    document.addEventListener('DOMContentLoaded', function() {
+        new bootstrap.Modal(document.getElementById('joinModal')).show();
+    });
+    // Clean URL tanpa reload
+    var url = new URL(window.location);
+    url.searchParams.delete('join');
+    window.history.replaceState({}, '', url);
+}
+</script>
 {% endblock %}
