@@ -12,29 +12,30 @@
             </ol>
         </nav>
 
-        <h1 class="h3 mb-4"><i class="bi bi-calendar-plus me-2 text-success"></i>Buat Event Baru</h1>
+        <h1 class="h3 mb-1"><i class="bi bi-calendar-plus me-2 text-success"></i>Buat Event Baru</h1>
+        <p class="text-secondary small mb-4"><i class="bi bi-info-circle me-1"></i>Anda akan mendapatkan credit {{ event_publish_credit }} setelah Event ini di approve &amp; publish.</p>
 
         <form method="POST" action="{{ url_for('event.create_event') }}" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Menyimpan...'">
             <!-- Basic Info -->
-            <div class="card bg-dark border-secondary mb-3">
-                <div class="card-header border-secondary">
-                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informasi Dasar</h6>
+            <div class="card shadow-sm mb-3" style="background:#fff;border:1px solid #F97A17;">
+                <div class="card-header" style="border-bottom:1px solid #F97A17;background:#fff;">
+                    <h6 class="mb-0" style="color:#F97A17;"><i class="bi bi-info-circle me-2"></i>Informasi Dasar</h6>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label">Judul Event <span class="text-danger">*</span></label>
-                        <input type="text" name="title" class="form-control bg-dark text-white border-secondary" required placeholder="Contoh: Sunday Morning Ride - Jakarta Selatan">
+                        <input type="text" name="title" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required placeholder="Contoh: Sunday Morning Ride - Jakarta Selatan">
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Deskripsi <span class="text-danger">*</span></label>
-                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="4" required placeholder="Deskripsikan event Anda — rute, apa yang dibawa, tips, dll."></textarea>
+                        <textarea name="description" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" rows="4" required placeholder="Deskripsikan event Anda — rute, apa yang dibawa, tips, dll."></textarea>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">Jenis Event <span class="text-danger">*</span></label>
-                            <select name="event_type" class="form-select bg-dark text-white border-secondary" required>
+                            <select name="event_type" class="form-select" style="background:#fff;color:#333;border:1px solid #F97A17;" required>
                                 <option value="">-- Pilih --</option>
                                 {% for et in ['Santai','Endurance','Touring','Gravel','Kompetisi','Fun Ride','Bike Packing','Social Ride'] %}
                                 <option value="{{ et }}">{{ et }}</option>
@@ -43,7 +44,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Pace / Kecepatan <span class="text-danger">*</span></label>
-                            <select name="pace" class="form-select bg-dark text-white border-secondary" required>
+                            <select name="pace" class="form-select" style="background:#fff;color:#333;border:1px solid #F97A17;" required>
                                 <option value="">-- Pilih --</option>
                                 <option value="santai">Santai (15-20 km/j)</option>
                                 <option value="sedang">Sedang (20-28 km/j)</option>
@@ -52,56 +53,56 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Tanggal <span class="text-danger">*</span></label>
-                            <input type="date" name="date" class="form-control bg-dark text-white border-secondary" required>
+                            <input type="date" name="date" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required>
                         </div>
                     </div>
 
                     <div class="row g-3 mt-1">
                         <div class="col-md-4">
                             <label class="form-label">Waktu</label>
-                            <input type="time" name="time" class="form-control bg-dark text-white border-secondary" placeholder="06:00">
+                            <input type="time" name="time" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="06:00">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Jarak (km) <span class="text-danger">*</span></label>
-                            <input type="number" name="distance" class="form-control bg-dark text-white border-secondary" required min="1" step="0.1" placeholder="50">
+                            <input type="number" name="distance" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required min="1" step="0.1" placeholder="50">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Provinsi <span class="text-danger">*</span></label>
-                            <input type="text" name="location" class="form-control bg-dark text-white border-secondary autocomplete-provinsi" required placeholder="Ketik 3 huruf..." autocomplete="off">
+                            <input type="text" name="location" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" autocomplete-provinsi" required placeholder="Ketik 3 huruf..." autocomplete="off">
                         </div>
                     </div>
 
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
                             <label class="form-label">Lokasi Mulai <span class="text-danger">*</span></label>
-                            <input type="text" name="start_location" class="form-control bg-dark text-white border-secondary" required placeholder="e.g. Bundaran HI, Jakarta" id="start-location">
+                            <input type="text" name="start_location" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required placeholder="e.g. Bundaran HI, Jakarta" id="start-location">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Link Google Maps Start (opsional)</label>
-                            <input type="url" name="gmaps_start" class="form-control bg-dark text-white border-secondary" placeholder="https://maps.app.goo.gl/...">
+                            <input type="url" name="gmaps_start" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="https://maps.app.goo.gl/...">
                         </div>
                     </div>
 
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
                             <label class="form-label">Lokasi Finish <span class="text-danger">*</span></label>
-                            <input type="text" name="finish_location" class="form-control bg-dark text-white border-secondary" required placeholder="e.g. Monas, Jakarta" id="finish-location">
+                            <input type="text" name="finish_location" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required placeholder="e.g. Monas, Jakarta" id="finish-location">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Link Google Maps Finish (opsional)</label>
-                            <input type="url" name="gmaps_end" class="form-control bg-dark text-white border-secondary" placeholder="https://maps.app.goo.gl/...">
+                            <input type="url" name="gmaps_end" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="https://maps.app.goo.gl/...">
                         </div>
                     </div>
 
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
                             <label class="form-label">Maks Peserta</label>
-                            <input type="number" name="max_participants" class="form-control bg-dark text-white border-secondary" min="0" placeholder="50" value="0">
+                            <input type="number" name="max_participants" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" min="0" placeholder="50" value="0">
                             <small class="text-secondary">0 = tanpa batas</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Harga Tiket (Rp)</label>
-                            <input type="number" name="ticket_price" class="form-control bg-dark text-white border-secondary" min="0" step="5000" placeholder="0" value="0">
+                            <input type="number" name="ticket_price" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" min="0" step="5000" placeholder="0" value="0">
                             <small class="text-secondary">0 = gratis. Tombol panah naik/turun per Rp5.000. Bisa diketik bebas.</small>
                         </div>
                     </div>
@@ -109,9 +110,9 @@
             </div>
 
             <!-- Checkpoints -->
-            <div class="card bg-dark border-secondary mb-3">
-                <div class="card-header border-secondary d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="bi bi-pin-map me-2"></i>Checkpoints</h6>
+            <div class="card shadow-sm mb-3" style="background:#fff;border:1px solid #F97A17;">
+                <div class="card-header d-flex justify-content-between align-items-center" style="border-bottom:1px solid #F97A17;background:#fff;">
+                    <h6 class="mb-0" style="color:#F97A17;"><i class="bi bi-pin-map me-2"></i>Checkpoints</h6>
                     <button type="button" id="add-checkpoint" class="btn btn-sm btn-outline-success">
                         <i class="bi bi-plus-lg me-1"></i>Tambah
                     </button>
@@ -120,15 +121,15 @@
                     <div class="checkpoint-row d-flex gap-2 align-items-end">
                         <div class="flex-grow-1">
                             <label class="form-label small">Nama Checkpoint</label>
-                            <input type="text" name="checkpoint_name_1" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Contoh: Pos 1 - Puncak">
+                            <input type="text" name="checkpoint_name_1" class="form-control form-control-sm" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="Contoh: Pos 1 - Puncak">
                         </div>
                         <div style="width:120px">
                             <label class="form-label small">Latitude</label>
-                            <input type="number" step="any" name="checkpoint_lat_1" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="-6.2">
+                            <input type="number" step="any" name="checkpoint_lat_1" class="form-control form-control-sm" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="-6.2">
                         </div>
                         <div style="width:120px">
                             <label class="form-label small">Longitude</label>
-                            <input type="number" step="any" name="checkpoint_lng_1" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="106.8">
+                            <input type="number" step="any" name="checkpoint_lng_1" class="form-control form-control-sm" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="106.8">
                         </div>
                         <div>
                             <button type="button" class="btn btn-outline-danger btn-sm remove-checkpoint">&times;</button>
@@ -138,27 +139,28 @@
             </div>
 
             <!-- Uploads -->
-            <div class="card bg-dark border-secondary mb-3">
-                <div class="card-header border-secondary">
-                    <h6 class="mb-0"><i class="bi bi-upload me-2"></i>Upload</h6>
+            <div class="card shadow-sm mb-3" style="background:#fff;border:1px solid #F97A17;">
+                <div class="card-header" style="border-bottom:1px solid #F97A17;background:#fff;">
+                    <h6 class="mb-0" style="color:#F97A17;"><i class="bi bi-upload me-2"></i>Upload</h6>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label">Cover Foto Event</label>
-                        <input type="file" name="photos" class="form-control bg-dark text-white border-secondary" accept="image/*" multiple>
+                        <input type="file" id="event-photos-input" name="photos" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" accept="image/*" multiple>
                         <small class="text-secondary">Upload foto cover event. Bisa multiple.</small>
+                        <div id="preview-event-photos" class="article-upload-preview mt-2 d-flex flex-wrap gap-2"></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">GPX Rute (opsional)</label>
-                        <input type="file" name="gpx_file" class="form-control bg-dark text-white border-secondary" accept=".gpx,.xml">
+                        <input type="file" name="gpx_file" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" accept=".gpx,.xml">
                         <small class="text-secondary">Upload file GPX rute perjalanan untuk di-download peserta.</small>
                     </div>
                 </div>
             </div>
 
-            <div class="d-flex gap-2 justify-content-end">
-                <a href="{{ url_for('event.list_events') }}" class="btn btn-outline-light">Batal</a>
-                <button type="submit" class="btn btn-gowesan btn-lg"><i class="bi bi-calendar-check me-1"></i>Buat Event</button>
+            <div class="d-flex gap-2 justify-content-end mb-4">
+                <a href="{{ url_for('event.list_events') }}" class="btn btn-outline-secondary">Batal</a>
+                <button type="submit" class="btn btn-lg" style="color:#F97A17;background:#fff;border:2px solid #F97A17;"><i class="bi bi-calendar-check me-1"></i>Buat Event</button>
             </div>
         </form>
     </div>

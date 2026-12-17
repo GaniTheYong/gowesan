@@ -68,10 +68,6 @@
                         <div class="form-text small">Tulis dengan bahasa santai &mdash; pembaca kamu sesama pesepeda.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-medium">YouTube (opsional)</label>
-                        <input type="url" name="youtube_embed" class="form-control" value="{{ article.youtube_embed or '' }}" placeholder="https://www.youtube.com/embed/xxxxx">
-                    </div>
                 </div>
             </div>
 
@@ -81,7 +77,7 @@
                     <i class="bi bi-bookmark me-1"></i>Simpan Dulu
                 </button>
                 {% if article.status != 'published' %}
-                <button type="submit" class="btn btn-dark" onclick="document.getElementById('article-action').value='publish'">
+                <button type="submit" class="btn btn-gowesan" onclick="document.getElementById('article-action').value='publish'">
                     <i class="bi bi-send me-1"></i>Terbitkan
                 </button>
                 {% endif %}

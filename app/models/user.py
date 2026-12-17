@@ -46,10 +46,10 @@ class User(UserMixin, db.Model):
     is_banned = db.Column(db.Boolean, default=False)
     credits = db.Column(db.Integer, default=0)
     credits_expiry = db.Column(db.DateTime, nullable=True)
-    auto_approve_articles = db.Column(db.Boolean, default=False)
-    auto_approve_places = db.Column(db.Boolean, default=False)
-    auto_approve_listings = db.Column(db.Boolean, default=False)
-    auto_approve_events = db.Column(db.Boolean, default=False)
+    auto_approve_articles = db.Column(db.Boolean, default=True)
+    auto_approve_places = db.Column(db.Boolean, default=True)
+    auto_approve_listings = db.Column(db.Boolean, default=True)
+    auto_approve_events = db.Column(db.Boolean, default=True)
 
     # Notification preferences
     notify_event_national = db.Column(db.Boolean, default=True)

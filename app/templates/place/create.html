@@ -12,79 +12,312 @@
             </ol>
         </nav>
 
-        <h1 class="h3 mb-4"><i class="bi bi-geo-alt-fill me-2 text-success"></i>Tambah Tempat Baru</h1>
+        <h1 class="h3 fw-bold mb-4" style="color:#F97A17;">Tambah Tempat Baru</h1>
+        <p class="text-secondary small mb-3">Tandai lokasi Google Maps dulu, upload foto, isi detail tempat, lalu simpan atau kirim untuk approval.</p>
 
-        <form method="POST" action="{{ url_for('place.create_place') }}" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Menyimpan...'">
-            <div class="card bg-dark border-secondary mb-3">
+        <form method="POST" action="{{ url_for('place.create_place') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('place-submit-btn');if(b)b.disabled=true;var t=document.getElementById('place-terbit-btn');if(t)t.disabled=true;">
+            <input type="hidden" name="action" id="place-action" value="save_draft">
+
+            <div class="card shadow-sm mb-3">
                 <div class="card-body">
+                    <!-- Nama Tempat -->
                     <div class="mb-3">
-                        <label class="form-label">Judul Tempat <span class="text-danger">*</span></label>
-                        <input type="text" name="title" class="form-control bg-dark text-white border-secondary" required placeholder="Contoh: Warung Kopi Puncak">
+                        <label class="form-label small fw-medium">Nama Tempat <span class="text-danger">*</span></label>
+                        <input type="text" name="title" id="place-title" class="form-control" required placeholder="Contoh: Warung Kopi Puncak Bintang">
+                        <div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>edit nama tempat jika tidak sesuai</div>
                     </div>
 
+                    <!-- Foto -->
                     <div class="mb-3">
-                        <label class="form-label">Deskripsi <span class="text-danger">*</span></label>
-                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="4" required placeholder="Deskripsikan tempat ini — suasana, fasilitas, menu favorit, tips parkir, dll."></textarea>
+                        <label class="form-label small fw-medium">Foto Tempat (maks 4)</label>
+                        <div id="preview-place-photos" class="article-upload-preview article-upload-preview--4col mb-2" onclick="var inp=document.getElementById('place-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('place-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Pilih foto tempat">
+                            <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="place-preview-placeholder">
+                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                            </div>
+                        </div>
+                        <input type="file" name="photos" id="place-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-place-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                        <div class="form-text small">Pilih maks 4 foto. Klik area foto untuk mengganti.</div>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Kategori <span class="text-danger">*</span></label>
-                            <select name="category" class="form-select bg-dark text-white border-secondary" required>
-                                <option value="">-- Pilih Kategori --</option>
-                                <option value="spotted">Spotted (Tempat Foto)</option>
-                                <option value="cafe">Cafe / Tempat Nongkrong</option>
-                                <option value="bengkel">Bengkel Sepeda</option>
-                                <option value="homestay">Homestay / Penginapan</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Kota <span class="text-danger">*</span></label>
-                            <input type="text" name="place_city" class="form-control bg-dark text-white border-secondary autocomplete-kota" placeholder="Ketik 3 huruf..." autocomplete="off" required>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Provinsi</label>
-                            <input type="text" name="place_province" class="form-control bg-dark text-white border-secondary autocomplete-provinsi" placeholder="Ketik 3 huruf..." autocomplete="off">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Alamat</label>
-                            <input type="text" name="address" class="form-control bg-dark text-white border-secondary" placeholder="Jl. Raya Puncak No. 123">
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Latitude <span class="text-danger">*</span></label>
-                            <input type="number" step="any" name="lat" class="form-control bg-dark text-white border-secondary" required placeholder="-6.200000">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Longitude <span class="text-danger">*</span></label>
-                            <input type="number" step="any" name="lng" class="form-control bg-dark text-white border-secondary" required placeholder="106.800000">
-                        </div>
-                    </div>
-
+                    <!-- Google Maps (opsional) -->
                     <div class="mb-3">
-                        <label class="form-label">Google Maps URL</label>
-                        <input type="url" name="google_maps_url" class="form-control bg-dark text-white border-secondary" placeholder="https://maps.google.com/...">
-                        <small class="text-secondary">Link Google Maps tempat ini (opsional).</small>
+                        <label class="form-label small fw-medium">Lokasi Google Maps</label>
+                        <div class="input-group mb-2">
+                            <input type="text" name="google_maps_url" id="place-gmaps-url" class="form-control" placeholder="Paste link Google Maps di sini..." oninput="autoDetectLocation()">
+                            <button type="button" id="place-gps-btn" class="btn btn-outline-danger" title="Ambil lokasi saya sekarang">
+                                <i class="bi bi-geo-alt-fill"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" name="lat" id="place-lat">
+                        <input type="hidden" name="lng" id="place-lng">
+                        <div id="place-gps-status" class="form-text small d-none">
+                            <span id="place-gps-text"></span>
+                        </div>
                     </div>
 
+                    <!-- Preview Map -->
+                    <div id="place-map-container" class="d-none mb-3">
+                        <div id="place-map" style="width:100%;height:300px;border-radius:8px;border:1px solid #dee2e6"></div>
+                    </div>
+
+                    <!-- City (auto-detect) -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-10">
+                            <label class="form-label small fw-medium">Kota <span class="text-danger">*</span></label>
+                            <input type="text" name="place_city" id="place-city" class="form-control autocomplete-kota" placeholder="Terisi otomatis atau ketik kota..." required>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" id="place-detect-btn" class="btn btn-sm btn-outline-info w-100 mb-0" style="display:none">
+                                <i class="bi bi-magic me-1"></i>Deteksi
+                            </button>
+                        </div>
+                    </div>
+                    <div id="place-geo-spinner" class="d-none mb-2">
+                        <span class="spinner-border spinner-border-sm text-info me-1"></span><small class="text-info">Mendeteksi lokasi dari link...</small>
+                    </div>
+
+                    <!-- Alamat -->
                     <div class="mb-3">
-                        <label class="form-label">Foto Tempat</label>
-                        <input type="file" name="photos" class="form-control bg-dark text-white border-secondary" accept="image/*" multiple>
-                        <small class="text-secondary">Upload foto tempat. Bisa multiple.</small>
+                        <label class="form-label small fw-medium">Alamat</label>
+                        <input type="text" name="address" id="place-address" class="form-control" placeholder="Jl. Raya Puncak No. 123, Bogor">
+                    </div>
+
+                    <!-- Kategori (bisa pilih lebih dari 1) -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
+                        <div class="category-multi-wrapper">
+                            <input type="hidden" name="category" id="place-category-hidden" value="">
+                            <div class="category-display" id="place-category-display" onclick="toggleCategoryDropdown(event)">
+                                <span class="text-muted small">-- Pilih Kategori --</span>
+                            </div>
+                            <div class="category-dropdown" id="place-category-dropdown">
+                                {% for cat in categories %}
+                                <label class="category-option">
+                                    <input type="checkbox" value="{{ cat }}" class="category-checkbox" onchange="updateCategorySelection()">
+                                    <span>{{ cat }}</span>
+                                </label>
+                                {% endfor %}
+                                <div class="category-dropdown-actions">
+                                    <button type="button" class="category-apply-btn" onclick="applyCategorySelection()">Terapkan</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text small">Pilih minimal 1, bisa lebih dari 1 kategori.</div>
+                    </div>
+
+                    <!-- Deskripsi -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Deskripsi</label>
+                        <textarea name="description" class="form-control" rows="4" placeholder="Ceritakan tentang tempat ini..."></textarea>
                     </div>
                 </div>
             </div>
 
-            <div class="d-flex gap-2 justify-content-end">
-                <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-light">Batal</a>
-                <button type="submit" class="btn btn-gowesan"><i class="bi bi-check-lg me-1"></i>Simpan Tempat</button>
+            <div class="d-flex gap-2 justify-content-end mb-4">
+                <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Kembali
+                </a>
+                <button type="submit" id="place-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('place-action').value='save_draft'">
+                    <i class="bi bi-bookmark me-1"></i>Simpan Dulu
+                </button>
+                <button type="submit" id="place-terbit-btn" class="btn btn-gowesan" onclick="document.getElementById('place-action').value='publish'">
+                    <i class="bi bi-send me-1"></i>Terbitkan
+                </button>
             </div>
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+.category-multi-wrapper { position: relative; }
+.category-display {
+    border: 1px solid #dee2e6; border-radius: 6px;
+    padding: 8px 12px; min-height: 42px; cursor: pointer;
+    background: #fff; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.category-display .cat-chip {
+    background: #F97A17; color: #fff; border-radius: 12px;
+    padding: 2px 10px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;
+}
+.category-display .cat-chip .cat-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; }
+.category-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+    z-index: 1060; max-height: 260px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    margin-top: 2px;
+}
+.category-dropdown.show { display: block; }
+.category-option {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    cursor: pointer; margin: 0; font-size: 0.9rem;
+}
+.category-option:hover { background: #f3f4f6; }
+.category-option input[type="checkbox"] { accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0; pointer-events: auto; }
+.category-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.category-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer;
+}
+.category-apply-btn:hover { background: #e06d10; }
+</style>
+<script>
+// ── GPS / Maps helpers ──
+var placeMap = null;
+var placeMarker = null;
+
+function autoDetectLocation() {
+    var url = document.getElementById('place-gmaps-url').value.trim();
+    var container = document.getElementById('place-map-container');
+    var spinner = document.getElementById('place-geo-spinner');
+    var latField = document.getElementById('place-lat');
+    var lngField = document.getElementById('place-lng');
+    var cityField = document.getElementById('place-city');
+    var addrField = document.getElementById('place-address');
+    var detectBtn = document.getElementById('place-detect-btn');
+
+    if (!url) {
+        container.classList.add('d-none');
+        spinner.classList.add('d-none');
+        detectBtn.style.display = 'none';
+        return;
+    }
+
+    var coords = null;
+
+    // maps.google.com/maps?q=lat,lng  |  /maps/place/.../@lat,lng  |  !3dLAT!4dLNG
+    var latlngMatch = url.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (latlngMatch) {
+        coords = { lat: parseFloat(latlngMatch[1]), lng: parseFloat(latlngMatch[2]) };
+    } else {
+        var atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (atMatch) {
+            coords = { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+        } else {
+            var markMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+            if (markMatch) {
+                coords = { lat: parseFloat(markMatch[1]), lng: parseFloat(markMatch[2]) };
+            }
+        }
+    }
+
+    if (coords) {
+        latField.value = coords.lat;
+        lngField.value = coords.lng;
+        detectBtn.style.display = 'block';
+
+        // Render Leaflet map
+        container.classList.remove('d-none');
+        setTimeout(function() {
+            if (!placeMap) {
+                placeMap = L.map('place-map').setView([coords.lat, coords.lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(placeMap);
+            } else {
+                placeMap.setView([coords.lat, coords.lng], 15);
+            }
+            if (placeMarker) placeMap.removeLayer(placeMarker);
+            placeMarker = L.marker([coords.lat, coords.lng]).addTo(placeMap);
+        }, 100);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var gpsBtn = document.getElementById('place-gps-btn');
+    if (gpsBtn && navigator.geolocation) {
+        gpsBtn.addEventListener('click', function() {
+            var status = document.getElementById('place-gps-status');
+            var text = document.getElementById('place-gps-text');
+            var latField = document.getElementById('place-lat');
+            var lngField = document.getElementById('place-lng');
+            var cityField = document.getElementById('place-city');
+
+            status.classList.remove('d-none');
+            text.textContent = 'Mendapatkan lokasi...';
+
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                latField.value = pos.coords.latitude;
+                lngField.value = pos.coords.longitude;
+                text.textContent = 'Lokasi: ' + pos.coords.latitude + ', ' + pos.coords.longitude;
+                setTimeout(function() { status.classList.add('d-none'); }, 3000);
+
+                // Auto-trigger map embed
+                var gmapsUrl = document.getElementById('place-gmaps-url');
+                gmapsUrl.value = 'https://www.google.com/maps?q=' + pos.coords.latitude + ',' + pos.coords.longitude;
+                autoDetectLocation();
+            }, function(err) {
+                text.textContent = 'Gagal: ' + err.message;
+                setTimeout(function() { status.classList.add('d-none'); }, 3000);
+            });
+        });
+    } else if (gpsBtn) {
+        gpsBtn.style.display = 'none';
+    }
+
+    var detectBtn = document.getElementById('place-detect-btn');
+    if (detectBtn) {
+        detectBtn.addEventListener('click', function() {
+            var lat = document.getElementById('place-lat').value;
+            var lng = document.getElementById('place-lng').value;
+            var cityField = document.getElementById('place-city');
+            var addrField = document.getElementById('place-address');
+            var spinner = document.getElementById('place-geo-spinner');
+
+            if (!lat || !lng) return;
+            spinner.classList.remove('d-none');
+
+            fetch('/places/reverse-geocode?lat=' + lat + '&lng=' + lng)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    spinner.classList.add('d-none');
+                    if (data.city) cityField.value = data.city;
+                    if (data.address) addrField.value = data.address;
+                })
+                .catch(function() {
+                    spinner.classList.add('d-none');
+                });
+        });
+    }
+
+    // ── Category multi-select ──
+    window.toggleCategoryDropdown = function(e) {
+        e.stopPropagation();
+        document.getElementById('place-category-dropdown').classList.toggle('show');
+    };
+    window.updateCategorySelection = function() {
+        var dd = document.getElementById('place-category-dropdown');
+        var display = document.getElementById('place-category-display');
+        var hidden = document.getElementById('place-category-hidden');
+        var checked = dd.querySelectorAll('.category-checkbox:checked');
+        var vals = []; var chips = '';
+        checked.forEach(function(cb) {
+            vals.push(cb.value);
+            chips += '<span class="cat-chip">' + cb.value + '<span class="cat-remove" onclick="event.stopPropagation();window.removeCategoryChip(\'' + cb.value.replace(/'/g, "\\'") + '\')">&times;</span></span>';
+        });
+        hidden.value = vals.join(',');
+        display.innerHTML = vals.length ? chips : '<span class="text-muted small">-- Pilih Kategori --</span>';
+    };
+    window.applyCategorySelection = function() {
+        document.getElementById('place-category-dropdown').classList.remove('show');
+    };
+    window.removeCategoryChip = function(val) {
+        var cbs = document.getElementById('place-category-dropdown').querySelectorAll('.category-checkbox');
+        cbs.forEach(function(cb) { if (cb.value === val) cb.checked = false; });
+        updateCategorySelection();
+    };
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.category-multi-wrapper')) {
+            var dd = document.getElementById('place-category-dropdown');
+            if (dd) dd.classList.remove('show');
+        }
+    });
+});
+</script>
 {% endblock %}

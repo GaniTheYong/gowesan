@@ -3,59 +3,59 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0"><i class="bi bi-shield-lock me-2 text-danger"></i>Admin Dashboard</h1>
+    <h1 class="h3 mb-0" style="color:#000;"><i class="bi bi-shield-lock me-2" style="color:#000;"></i>Admin Dashboard</h1>
     <div>
         <a href="{{ url_for('main.index') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-house me-1"></i>Beranda</a>
     </div>
 </div>
 
 <!-- Stats Cards - Bagian 1: Data Publik/Total -->
-<h5 class="fw-bold mb-3 mt-2"><i class="bi bi-check-circle text-success me-2"></i>Data Publik / Total</h5>
+<h5 class="fw-bold mb-3 mt-2" style="color:#000;"><i class="bi bi-check-circle me-2" style="color:#000;"></i>Data Publik / Total</h5>
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.articles') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-info">{{ total_articles|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ total_articles|default(0) }}</div>
                 <div class="stat-label">ARTIKEL</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.events') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-success">{{ approved_events|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ approved_events|default(0) }}</div>
                 <div class="stat-label">EVENT</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.places') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ total_places|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ total_places|default(0) }}</div>
                 <div class="stat-label">TEMPAT</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.listings') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-success">{{ total_listings|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ total_listings|default(0) }}</div>
                 <div class="stat-label">LISTING</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.reports') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-danger">{{ total_reports|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ total_reports|default(0) }}</div>
                 <div class="stat-label">LAPORAN</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.users') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-info">{{ total_users|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ total_users|default(0) }}</div>
                 <div class="stat-label">TOTAL USER</div>
             </div>
         </a>
@@ -63,58 +63,78 @@
 </div>
 
 <!-- Stats Cards - Bagian 2: Data Pending/Baru -->
-<h5 class="fw-bold mb-3"><i class="bi bi-hourglass text-warning me-2"></i>Data Pending / Baru</h5>
+<h5 class="fw-bold mb-3" style="color:#000;"><i class="bi bi-hourglass me-2" style="color:#000;"></i>Data Pending / Baru</h5>
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.articles', status='draft') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ pending_articles|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ pending_articles|default(0) }}</div>
                 <div class="stat-label">ARTIKEL Pending</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.listings', status='pending') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ pending_listings|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ pending_listings|default(0) }}</div>
                 <div class="stat-label">LISTING Pending</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.events', status='pending') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ pending_events|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ pending_events|default(0) }}</div>
                 <div class="stat-label">EVENT Pending</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.places', status='pending') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ pending_places|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ pending_places|default(0) }}</div>
                 <div class="stat-label">TEMPAT Pending</div>
             </div>
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg">
         <a href="{{ url_for('admin.suggestions') }}" class="text-decoration-none">
-            <div class="card stat-card bg-dark border-secondary p-3 h-100">
-                <div class="stat-number text-warning">{{ new_suggestions|default(0) }}</div>
+            <div class="card stat-card p-3 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="stat-number" style="color:#000;">{{ new_suggestions|default(0) }}</div>
                 <div class="stat-label">SARAN BARU</div>
             </div>
         </a>
     </div>
 </div>
 
-<!-- Setting Credit -->
+<!-- Setting Credit + Links -->
 <div class="row g-3 mb-4">
-    <div class="col-12">
+    <div class="col-md-4">
         <a href="{{ url_for('admin.credits') }}" class="text-decoration-none">
-            <div class="card border-dark p-4 h-100">
+            <div class="card p-4 h-100" style="background:#fff;border:2px solid #F97A17;">
                 <div class="d-flex align-items-center justify-content-center">
-                    <i class="bi bi-coin fs-3 me-3"></i>
-                    <span class="fs-5 fw-semibold text-dark">Setting Credit</span>
+                    <i class="bi bi-coin fs-3 me-3" style="color:#000;"></i>
+                    <span class="fs-5 fw-semibold" style="color:#000;">Setting Credit</span>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.traffic') }}" class="text-decoration-none">
+            <div class="card p-4 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="d-flex align-items-center justify-content-center">
+                    <i class="bi bi-graph-up fs-3 me-3" style="color:#000;"></i>
+                    <span class="fs-5 fw-semibold" style="color:#000;">Traffic Stats</span>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="https://dash.cloudflare.com/7e6e403b0c7b5eeecf86d1cdbc8be0f1/r2/default/buckets/gowesamedia" target="_blank" class="text-decoration-none">
+            <div class="card p-4 h-100" style="background:#fff;border:2px solid #F97A17;">
+                <div class="d-flex align-items-center justify-content-center">
+                    <i class="bi bi-cloud-arrow-up fs-3 me-3" style="color:#000;"></i>
+                    <span class="fs-5 fw-semibold" style="color:#000;">Storage R2</span>
                 </div>
             </div>
         </a>

@@ -8,6 +8,8 @@ from flask_login import login_required, current_user
 from app.extensions import db, cache
 from app.models.article import Article, ArticleLike, ArticleReport, ArticleComment
 from app.models.user import User
+from app.models.setting import SiteSetting
+from app.models.credit import CreditTransaction
 from app.middleware import admin_required
 from app.services.r2 import upload_to_r2, get_allowed_folder
 
@@ -20,14 +22,9 @@ ARTICLE_CATEGORIES = ["Tips", "Review", "Tutorial", "Event", "Berita", "Peralata
 def list_articles():
     page = request.args.get("page", 1, type=int)
     per_page = current_app.config["ITEMS_PER_PAGE"]
-    category = request.args.get("category", "")
-    sort_by = request.args.get("sort", "newest")
     q = request.args.get("q", "").strip()
 
     query = Article.query.filter_by(status="published")
-
-    if category:
-        query = query.filter_by(category=category)
 
     if q:
         query = query.filter(
@@ -38,13 +35,9 @@ def list_articles():
             )
         )
 
-    if sort_by == "popular":
-        query = query.order_by(db.desc("view_count"), db.desc("created_at"))
-    else:
-        query = query.order_by(db.desc("created_at"))
-
+    query = query.order_by(db.desc("created_at"))
     articles = query.paginate(page=page, per_page=per_page, error_out=False)
-    return render_template("article/browse.html", articles=articles, categories=ARTICLE_CATEGORIES)
+    return render_template("article/browse.html", articles=articles, q=q)
 
 
 @article_bp.route("/<article_id>")
@@ -72,7 +65,6 @@ def create_article():
             title=title,
             category=request.form.get("category", "Tips"),
             content=request.form.get("content", ""),
-            youtube_embed=request.form.get("youtube_embed", "").strip(),
         )
 
         # "Terbitkan" → submitted for admin review; "Simpan Dulu" → draft (user workspace)
@@ -104,7 +96,23 @@ def create_article():
 
         db.session.commit()
 
-        if action == "publish":
+        if action == "publish" and article.status == "published":
+            # Award credits for auto-approved published article
+            credit_amount = SiteSetting.get_int("article_publish_credit", 10)
+            if credit_amount > 0:
+                current_user.credits = (current_user.credits or 0) + credit_amount
+                tx = CreditTransaction(
+                    user_id=current_user.id,
+                    type="purchase",
+                    amount=credit_amount,
+                    description=f"Credit artikel published: {article.title}"
+                )
+                db.session.add(tx)
+                db.session.commit()
+                flash(f"Artikel langsung terbit! +{credit_amount} credit ditambahkan.", "success")
+            else:
+                flash("Artikel langsung terbit!", "success")
+        elif action == "publish":
             flash("Artikel dikirim dan menunggu approval admin.", "success")
         else:
             flash("Artikel disimpan sebagai draft.", "success")
@@ -133,7 +141,6 @@ def edit_article(article_id):
         article.title = title
         article.category = request.form.get("category", "Tips")
         article.content = request.form.get("content", "")
-        article.youtube_embed = request.form.get("youtube_embed", "").strip()
 
         if action == "publish":
             article.status = "submitted"
@@ -238,7 +245,6 @@ def api_create_article():
         id=str(uuid.uuid4()), author_id=current_user.id,
         title=title, category=data.get("category", "Road Bike"),
         content=data.get("content", ""),
-        youtube_embed=data.get("youtube_embed"),
         image_1=data.get("image_1"), image_2=data.get("image_2"), image_3=data.get("image_3"),
     )
 
@@ -259,7 +265,7 @@ def api_edit_article(article_id):
     if article.author_id != current_user.id:
         return jsonify({"error": "Akses ditolak"}), 403
     data = request.get_json() or {}
-    for field in ["title", "category", "content", "youtube_embed"]:
+    for field in ["title", "category", "content"]:
         if field in data:
             setattr(article, field, data[field])
     db.session.commit()
@@ -356,7 +362,20 @@ def api_approve_article(article_id):
     data = request.get_json() or {}
     action = data.get("action", "approve")
     if action == "approve":
+        was_published = article.status == "published"
         article.status = "published"
+        # Award credits only on first publish (not re-approve)
+        if not was_published and article.author:
+            credit_amount = SiteSetting.get_int("article_publish_credit", 10)
+            if credit_amount > 0:
+                article.author.credits = (article.author.credits or 0) + credit_amount
+                tx = CreditTransaction(
+                    user_id=article.author_id,
+                    type="purchase",
+                    amount=credit_amount,
+                    description=f"Credit artikel published: {article.title}"
+                )
+                db.session.add(tx)
     elif action == "reject":
         article.status = "rejected"
     db.session.commit()

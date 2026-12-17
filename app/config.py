@@ -47,7 +47,6 @@ class Config:
     # Upload limits
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50MB
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
-    ALLOWED_VIDEO_EXTENSIONS = {"mp4", "mov", "webm"}
     ALLOWED_GPX_EXTENSIONS = {"gpx", "xml"}
 
     # Pagination
@@ -64,9 +63,19 @@ class Config:
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
     GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "https://gowesan.com/auth/google/callback")
 
+    # Email / SMTP (for password reset etc.)
+    SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM = os.getenv("SMTP_FROM", "noreply@gowesan.com")
+
     # Rate limiting
     RATELIMIT_STORAGE_URL = os.getenv("REDIS_URL", "redis://redis:6379/3")
     RATELIMIT_DEFAULT = "200 per day;50 per hour"
+
+    # Internal IPs to exclude from traffic analytics (comma-separated)
+    INTERNAL_IPS = os.getenv("INTERNAL_IPS", "").split(",") if os.getenv("INTERNAL_IPS") else []
 
 
 class DevelopmentConfig(Config):

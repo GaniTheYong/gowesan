@@ -19,13 +19,19 @@
 
 /* === Buttons === */
 .btn-gowesan {
-    background-color: var(--gowesan-green);
-    border-color: var(--gowesan-green);
-    color: #fff;
+    background-color: #fff;
+    border-color: #F97A17;
+    border-width: 2px;
+    color: #F97A17;
 }
 .btn-gowesan:hover, .btn-gowesan:focus {
-    background-color: var(--gowesan-green-light);
-    border-color: var(--gowesan-green-light);
+    background-color: #F97A17;
+    border-color: #F97A17;
+    color: #fff;
+}
+.btn-gowesan:active {
+    background-color: #e06800;
+    border-color: #e06800;
     color: #fff;
 }
 .btn-outline-gowesan {
@@ -231,12 +237,12 @@
     transform: translateY(-2px);
 }
 .stat-card .stat-number {
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 700;
-    color: var(--gowesan-green-bright);
+    color: #000;
 }
 .stat-card .stat-label {
-    color: #fff;
+    color: #000;
     font-size: 0.9rem;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -459,7 +465,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0;
-    padding: 0.35rem 0.4rem 0.25rem;
+    padding: 0.4rem 0.3rem 0.2rem;
     color: #6b7280;
     text-decoration: none;
     font-size: 0.7rem;
@@ -472,6 +478,12 @@
     width: 28px;
     height: 28px;
     margin-bottom: 0.1rem;
+}
+@media (min-width: 768px) {
+    .tab-item .tab-icon {
+        width: 32px;
+        height: 32px;
+    }
 }
 .tab-item span {
     color: #6b7280;
@@ -519,28 +531,6 @@
     width: 48px;
 }
 /* Top bar logo, title, subtitle */
-.top-logo {
-    height: 40px;
-    width: 40px;
-}
-.top-title {
-    font-size: 0.78rem;
-}
-.top-subtitle {
-    font-size: 0.6rem;
-}
-@media (min-width: 768px) {
-    .top-logo {
-        height: 50px;
-        width: 50px;
-    }
-    .top-title {
-        font-size: 1rem;
-    }
-    .top-subtitle {
-        font-size: 0.72rem;
-    }
-}
 .hero-title {
     font-size: 0.9rem;
 }
@@ -579,6 +569,130 @@
 /* Mobile text sizing */
 @media (max-width: 767.98px) {
     .small-text-mobile {
-        font-size: 0.75rem;
+        font-size: 0.5rem;
     }
+}
+
+/* Dashboard nav-tabs — tighter on mobile to prevent 3-line wraps */
+@media (max-width: 767.98px) {
+    .dashboard-tabs .nav-link {
+        padding: 0.35rem 0.45rem;
+        font-size: 0.72rem;
+        line-height: 1.2;
+    }
+    .dashboard-tabs .nav-item {
+        margin-right: 0;
+    }
+}
+
+/* Dashboard tab borders — proper tab-style with orange accent */
+.dashboard-tabs {
+    border-bottom: 2px solid #F97A17;
+}
+.dashboard-tabs .nav-link {
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    margin-bottom: -2px;
+    padding: 0.5rem 1rem;
+    color: #666;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+.dashboard-tabs .nav-link:hover {
+    color: #F97A17;
+    background: rgba(249, 122, 23, 0.05);
+}
+.dashboard-tabs .nav-link.active {
+    color: #F97A17 !important;
+    background: #fff;
+    border-color: #F97A17 #F97A17 #fff;
+    border-bottom: 2px solid #fff;
+    font-weight: 600;
+}
+
+/* Profile view mode labels */
+.profile-info-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-bottom: 1px;
+    font-weight: 500;
+}
+.profile-info-value {
+    font-size: 0.9rem;
+    margin-bottom: 0.6rem;
+    word-break: break-word;
+}
+
+/* ── Search Bar (shared by event/listings/places browse) ── */
+.search-bar { max-width: 400px; }
+.search-bar-inner {
+    display: flex; align-items: center; gap: 0;
+    background: #fff; border: 2px solid #d1d5db;
+    border-radius: 12px; overflow: visible;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.search-input {
+    background: transparent; border: none; color: #111;
+    padding: 12px 16px; font-size: 0.9rem; outline: none;
+    min-width: 0; flex: 1;
+}
+.search-input::placeholder { color: rgba(0,0,0,0.4); }
+
+.city-selector-wrapper { position: relative; flex-shrink: 0; }
+.city-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 160px; flex: none;
+    cursor: pointer;
+}
+.city-checkbox-dropdown { min-width: 200px; }
+.city-checkbox-option {
+    display: flex !important; align-items: center; gap: 8px;
+    cursor: pointer; white-space: nowrap;
+}
+.city-checkbox-option input[type="checkbox"] {
+    accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0;
+}
+.city-checkbox-option:hover { background: #f3f4f6; }
+.city-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.city-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer; transition: background 0.15s;
+}
+.city-apply-btn:hover { background: #e06d10; }
+
+.filter-selector-wrapper { position: relative; flex-shrink: 0; }
+.filter-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 170px; flex: none;
+    cursor: pointer;
+}
+
+.city-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; min-width: 100%;
+    background: #fff; border: 1px solid #d1d5db;
+    border-radius: 8px; max-height: 240px; overflow-y: auto;
+    z-index: 1100; margin-top: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+.city-dropdown.show { display: block; }
+.city-option {
+    padding: 8px 14px; cursor: pointer; color: #333;
+    font-size: 0.82rem; transition: background 0.1s;
+}
+.city-option:hover { background: #f3f4f6; color: #111; }
+.empty-option { color: #999; cursor: default; pointer-events: none; }
+.search-btn {
+    background: transparent; border: none; color: #F97A17;
+    padding: 10px 16px; cursor: pointer; display: flex; align-items: center;
+    transition: color 0.15s; flex-shrink: 0;
+}
+.search-btn:hover { color: #e06d10; }
+@media (max-width: 575px) {
+    .city-input { width: 90px; }
+    .filter-input { width: 120px; }
+    .search-input { padding: 9px 10px; font-size: 0.78rem; }
+    .search-btn { padding: 9px 12px; }
 }

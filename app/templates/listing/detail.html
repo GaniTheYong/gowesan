@@ -28,12 +28,10 @@
         <!-- Lihat di Toko Online -->
         {% if listing.online_store_url %}
         <div class="mb-3">
-            <a href="{{ listing.online_store_url }}" target="_blank" rel="noopener"><i class="bi bi-cart me-1"></i>Lihat di Toko Online</a>
+            <a href="{{ listing.online_store_url|safe }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-cart me-1"></i>Lihat di Toko Online</a>
         </div>
         {% endif %}
 
-        <!-- Video -->
-        {% if listing.videos %}{% for v in listing.videos %}<video controls class="w-100 rounded mb-4" style="max-height:400px"><source src="{{ v.video_url }}" type="video/mp4"></video>{% endfor %}{% endif %}
     </div>
 
     <div class="col-lg-4">

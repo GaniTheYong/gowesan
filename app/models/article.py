@@ -12,7 +12,6 @@ class Article(db.Model):
     title = db.Column(db.String(200), nullable=False)
     category = db.Column(db.String(30), nullable=False, index=True)  # Road Bike / Touring / MTB / Ebike / Sepeda Lipat
     content = db.Column(db.Text, nullable=True)  # HTML content
-    youtube_embed = db.Column(db.String(500), nullable=True)  # YouTube embed URL
     image_1 = db.Column(db.String(500), nullable=True)
     image_2 = db.Column(db.String(500), nullable=True)
     image_3 = db.Column(db.String(500), nullable=True)
@@ -53,7 +52,6 @@ class Article(db.Model):
             "title": self.title,
             "category": self.category,
             "content": self.content,
-            "youtube_embed": self.youtube_embed,
             "image_1": self.image_1,
             "image_2": self.image_2,
             "image_3": self.image_3,

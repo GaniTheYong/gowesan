@@ -2,41 +2,38 @@
 {% block title %}Beranda{% endblock %}
 {% block content %}
 
-<!-- Listing Terbaru -->
-{% if listings %}
-<section class="mb-5">
-    <h5 class="fw-bold mb-3"><i class="bi bi-shop me-2"></i>Marketplace Terbaru</h5>
-    <div class="row g-3">
-        {% for listing in listings %}
-        <div class="col-6 col-md-3">
-            <div class="card h-100 shadow-sm">
-                <a href="{{ url_for('listing.detail_listing', listing_id=listing.id) }}">
-                    {% if listing.primary_photo %}
-                    <img src="{{ listing.primary_photo }}" class="card-img-top" alt="{{ listing.title }}" style="height:160px;object-fit:cover">
-                    {% else %}
-                    <div class="bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center" style="height:160px">
-                        <i class="bi bi-image text-secondary fs-1"></i>
-                    </div>
-                    {% endif %}
-                </a>
-                <div class="card-body p-2">
-                    <h6 class="card-title small mb-1 text-truncate">{{ listing.title }}</h6>
-                    <p class="text-success fw-bold small mb-0">{% if listing.price %}Rp {{ listing.price|price }}{% else %}-{% endif %}</p>
-                </div>
+<!-- Hero Banner -->
+<div class="hero-banner" style="position:relative;width:100%;overflow:hidden;">
+    <!-- Desktop image -->
+    <img src="{{ url_for('static', filename='img/hero-desktop.jpg') }}" alt="Gowesan" class="d-none d-md-block w-100" style="object-fit:cover;">
+    <!-- Mobile image -->
+    <img src="{{ url_for('static', filename='img/hero-mobile.jpg') }}" alt="Gowesan" class="d-md-none w-100" style="object-fit:cover;">
+    <!-- Search overlay — desktop only (near bottom of image) -->
+    <div class="d-none d-md-block" style="position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:80%;max-width:480px;z-index:2;">
+        <form action="{{ url_for('main.search') }}" method="GET">
+            <div class="d-flex align-items-center" style="background:#fff;border:2px solid #e5e7eb;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.12);">
+                <i class="bi bi-search ms-3" style="color:#9ca3af;font-size:1.1rem;"></i>
+                <input class="form-control" type="search" name="q" placeholder="Cari event, Spare part, spot bagus..." aria-label="Cari" value="{{ request.args.get('q', '') }}" style="border:none;background:transparent;padding:12px 10px;font-size:0.9rem;outline:none;box-shadow:none;width:100%;">
+                <button type="submit" class="btn btn-sm me-2" style="background:#fff;color:#F97A17;border:2px solid #F97A17;border-radius:8px;padding:6px 16px;font-weight:500;font-size:0.85rem;">Cari</button>
             </div>
+        </form>
+    </div>
+</div>
+<!-- Search box — mobile only (below image) -->
+<div class="d-md-none px-3 mt-2 mb-3">
+    <form action="{{ url_for('main.search') }}" method="GET">
+        <div class="d-flex align-items-center" style="background:#fff;border:2px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <i class="bi bi-search ms-3" style="color:#9ca3af;font-size:1.1rem;"></i>
+            <input class="form-control" type="search" name="q" placeholder="Cari event, Spare part, spot bagus..." aria-label="Cari" value="{{ request.args.get('q', '') }}" style="border:none;background:transparent;padding:12px 10px;font-size:0.9rem;outline:none;box-shadow:none;width:100%;">
+            <button type="submit" class="btn btn-sm me-2" style="background:#fff;color:#F97A17;border:2px solid #F97A17;border-radius:8px;padding:6px 14px;font-weight:500;font-size:0.85rem;">Cari</button>
         </div>
-        {% endfor %}
-    </div>
-    <div class="text-start text-md-end mt-3">
-        <a href="{{ url_for('listing.list_listings') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
-    </div>
-</section>
-{% endif %}
+    </form>
+</div>
 
 <!-- Tempat Bagus - Ramah Pesepeda -->
 {% if places %}
-<section class="mb-5">
-    <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt me-2"></i>Tempat Bagus - Ramah Pesepeda</h5>
+<section style="margin-top:0.9rem;margin-bottom:1.8rem;">
+    <h5 class="fw-bold mb-3" style="color:#F97A17;">Tempat Bagus - Ramah Pesepeda</h5>
     <div class="row g-3">
         {% for place in places %}
         <div class="col-6 col-md-3">
@@ -64,15 +61,46 @@
         {% endfor %}
     </div>
     <div class="text-start text-md-end mt-3">
-        <a href="{{ url_for('place.list_places') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('place.list_places') }}" style="color:#F97A17;text-decoration:none;font-weight:500;">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+</section>
+{% endif %}
+
+<!-- Peralatan Sepeda Baru/Bekas -->
+{% if listings %}
+<section style="margin-bottom:1.8rem;">
+    <h5 class="fw-bold mb-3" style="color:#F97A17;">Peralatan Sepeda Baru/Bekas</h5>
+    <div class="row g-3">
+        {% for listing in listings %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('listing.detail_listing', listing_id=listing.id) }}">
+                    {% if listing.primary_photo %}
+                    <img src="{{ listing.primary_photo }}" class="card-img-top" alt="{{ listing.title }}" style="height:160px;object-fit:cover">
+                    {% else %}
+                    <div class="bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center" style="height:160px">
+                        <i class="bi bi-image text-secondary fs-1"></i>
+                    </div>
+                    {% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate">{{ listing.title }}</h6>
+                    <p class="text-success fw-bold small mb-0">{% if listing.price %}Rp {{ listing.price|price }}{% else %}-{% endif %}</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('listing.list_listings') }}" style="color:#F97A17;text-decoration:none;font-weight:500;">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
 </section>
 {% endif %}
 
 <!-- Event Mendatang -->
 {% if events %}
-<section class="mb-5">
-    <h5 class="fw-bold mb-3"><i class="bi bi-calendar-event me-2"></i>Event Mendatang</h5>
+<section style="margin-bottom:1.8rem;">
+    <h5 class="fw-bold mb-3" style="color:#F97A17;">Event Mendatang</h5>
     <div class="row g-3">
         {% for event in events %}
         <div class="col-6 col-md-4">
@@ -103,15 +131,50 @@
         {% endfor %}
     </div>
     <div class="text-start text-md-end mt-3">
-        <a href="{{ url_for('event.list_events') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('event.list_events') }}" style="color:#F97A17;text-decoration:none;font-weight:500;">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
 </section>
 {% endif %}
 
-<!-- Artikel Tips -->
+<!-- Komunitas -->
+{% if communities %}
+<section style="margin-bottom:1.8rem;">
+    <h5 class="fw-bold mb-3" style="color:#F97A17;">Komunitas</h5>
+    <div class="row g-3">
+        {% for community in communities %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="{{ url_for('community.detail_community', community_id=community.id) }}" class="text-decoration-none">
+                    {% if community.logo_url %}
+                    <img src="{{ community.logo_url }}" class="card-img-top" alt="{{ community.name }}" style="height:160px;object-fit:cover">
+                    {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height:160px">
+                        <i class="bi bi-people-fill text-secondary fs-1"></i>
+                    </div>
+                    {% endif %}
+                </a>
+                <div class="card-body p-2">
+                    <h6 class="card-title small mb-1 text-truncate">{{ community.name }}</h6>
+                    <p class="small text-secondary mb-1 text-truncate">{% if community.description %}{{ community.description[:80] }}{% endif %}</p>
+                    <span class="small text-secondary"><i class="bi bi-people me-1"></i>{{ community.approved_member_count }} anggota</span>
+                    {% if community.city %}
+                    <span class="small text-secondary ms-2"><i class="bi bi-geo-alt me-1"></i>{{ community.city }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="text-start text-md-end mt-3">
+        <a href="{{ url_for('community.list_communities') }}" style="color:#F97A17;text-decoration:none;font-weight:500;">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+</section>
+{% endif %}
+
+<!-- Tips Bersepeda -->
 {% if articles %}
-<section class="mb-5">
-    <h5 class="fw-bold mb-3"><i class="bi bi-book me-2"></i>Tips Bersepeda</h5>
+<section style="margin-bottom:1.8rem;">
+    <h5 class="fw-bold mb-3" style="color:#F97A17;">Tips Bersepeda</h5>
     <div class="row g-3">
         {% for article in articles %}
         <div class="col-6 col-md-3">
@@ -136,7 +199,7 @@
         {% endfor %}
     </div>
     <div class="text-start text-md-end mt-3">
-        <a href="{{ url_for('article.list_articles') }}" class="btn btn-outline-dark btn-sm">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('article.list_articles') }}" style="color:#F97A17;text-decoration:none;font-weight:500;">Lihat Lainnya <i class="bi bi-arrow-right ms-1"></i></a>
     </div>
 </section>
 {% endif %}

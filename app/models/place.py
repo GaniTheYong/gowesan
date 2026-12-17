@@ -11,15 +11,14 @@ class Place(db.Model):
     user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    category = db.Column(db.String(30), nullable=False, default="spotted",
-                         index=True)  # spotted / cafe / bengkel / homestay
+    category = db.Column(db.Text, nullable=False, default="Cafe & Resto",
+                         index=True)
     lat = db.Column(db.Numeric(10, 7), nullable=True)
     lng = db.Column(db.Numeric(10, 7), nullable=True)
     google_maps_url = db.Column(db.String(500), nullable=True)
     province = db.Column(db.String(100), nullable=True)  # auto-deteksi dari GMaps
     city = db.Column(db.String(100), nullable=True)       # auto-deteksi dari GMaps
     address = db.Column(db.String(300), nullable=True)
-    video_url = db.Column(db.String(500), nullable=True)
     status = db.Column(db.String(20), default="draft")  # draft / published
     approval_status = db.Column(db.String(20), default="pending")  # pending / approved / rejected
     is_featured = db.Column(db.Boolean, default=False)
@@ -34,6 +33,13 @@ class Place(db.Model):
     reports = db.relationship("PlaceReport", back_populates="place", cascade="all, delete-orphan")
     reviews = db.relationship("PlaceReview", back_populates="place", cascade="all, delete-orphan")
     comments = db.relationship("PlaceComment", back_populates="place", cascade="all, delete-orphan", order_by="PlaceComment.created_at.desc()")
+
+    @property
+    def category_list(self):
+        """Return categories as a list of strings."""
+        if not self.category:
+            return []
+        return [c.strip() for c in self.category.split(",") if c.strip()]
 
     @property
     def like_count(self):
@@ -66,6 +72,7 @@ class Place(db.Model):
             "title": self.title,
             "description": self.description,
             "category": self.category,
+            "category_list": self.category_list,
             "lat": float(self.lat) if self.lat else None,
             "lng": float(self.lng) if self.lng else None,
             "google_maps_url": self.google_maps_url,

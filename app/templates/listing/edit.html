@@ -11,7 +11,7 @@
                 {% if p.is_primary or (loop.first and not listing.photos|selectattr('is_primary','equalto',true)|list) %}
                 <span class="position-absolute top-0 start-0 badge bg-warning text-dark small m-1" id="badge-{{ p.id }}"><i class="bi bi-star-fill me-1"></i>Utama</span>
                 {% else %}
-                <span class="position-absolute top-0 start-0 badge bg-dark text-light small m-1 d-none" id="badge-{{ p.id }}"><i class="bi bi-star-fill me-1"></i>Utama</span>
+                <span class="position-absolute top-0 start-0 badge small m-1 d-none" style="background:#F97A17;color:#fff;" id="badge-{{ p.id }}"><i class="bi bi-star-fill me-1"></i>Utama</span>
                 {% endif %}
                 <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle" style="width:24px;height:24px;padding:0;line-height:1;font-size:12px" onclick="removePhoto(this,'{{ p.id }}')" title="Hapus foto">✕</button>
             </div>
@@ -35,14 +35,93 @@
         <div class="row g-2">
             <div class="col-md-4 mb-3"><label class="form-label small">Kondisi</label><select name="condition" class="form-select">{% for c in conditions %}<option value="{{ c }}" {{ 'selected' if listing.condition==c }}>{{ c }}</option>{% endfor %}</select></div>
             <div class="col-md-4 mb-3"><label class="form-label small">Kategori</label><select name="category" class="form-select">{% for c in categories %}<option value="{{ c }}" {{ 'selected' if listing.category==c }}>{{ c }}</option>{% endfor %}</select></div>
-            <div class="col-md-4 mb-3"><label class="form-label small">Kota</label><input type="text" name="location" class="form-control autocomplete-kota" value="{{ listing.location or '' }}" autocomplete="off"></div>
+            <div class="col-md-4 mb-3"><label class="form-label small">Kota <span class="text-danger">*</span></label>
+                <div class="city-tag-wrapper" id="listing-location-wrapper">
+                    <div class="city-tags-container" id="listing-location-tags">
+                        <input type="text" class="city-tag-input" id="listing-location-input"
+                               placeholder="Ketik nama kota, Enter untuk tambah" autocomplete="off">
+                    </div>
+                    <div class="city-suggestions" id="listing-location-suggestions"></div>
+                    <input type="hidden" name="location" id="listing-location-hidden" value="{{ listing.location or '' }}">
+                </div>
+                <div class="form-text small">Bisa lebih dari 1 kota. Ketik nama kota lalu tekan Enter.</div>
+            </div>
         </div>
-        <div class="mb-3"><label class="form-label small">Link Toko Online</label><input type="url" name="online_store_url" class="form-control" value="{{ listing.online_store_url or '' }}"></div>
+        <div class="mb-3"><label class="form-label small">Link Toko Online</label><input type="url" name="online_store_url" class="form-control" value="{{ listing.online_store_url or '' }}"><div class="form-text small">Copy paste link produk anda di toko online</div></div>
         <div class="mb-3"><label class="form-label small">Harga (Rp)</label><input type="number" name="price" class="form-control" value="{{ int(listing.price) if listing.price else '' }}"></div>
     </div></div>
-    <button type="submit" class="btn btn-dark">Simpan Perubahan</button>
+    <button type="submit" class="btn btn-gowesan">Simpan Perubahan</button>
     <a href="{{ url_for('auth.dashboard', tab='listings') }}" class="btn btn-outline-secondary ms-2">Batal</a>
 </form></div></div>
+
+<style>
+.category-multi-wrapper { position: relative; }
+.category-display {
+    border: 1px solid #dee2e6; border-radius: 6px;
+    padding: 8px 12px; min-height: 42px; cursor: pointer;
+    background: #fff; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.category-display .cat-chip {
+    background: #F97A17; color: #fff; border-radius: 12px;
+    padding: 2px 10px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;
+}
+.category-display .cat-chip .cat-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; }
+.category-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+    z-index: 1060; max-height: 260px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    margin-top: 2px;
+}
+.category-dropdown.show { display: block; }
+.category-option {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    cursor: pointer; margin: 0; font-size: 0.9rem;
+}
+.category-option:hover { background: #f3f4f6; }
+.category-option input[type="checkbox"] { accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0; pointer-events: auto; }
+.category-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.category-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer;
+}
+.category-apply-btn:hover { background: #e06d10; }
+
+/* City tag-input */
+.city-tag-wrapper { position: relative; }
+.city-tags-container {
+    border: 1px solid #dee2e6; border-radius: 6px;
+    padding: 6px 8px; min-height: 42px;
+    background: #fff; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    cursor: text;
+}
+.city-tags-container .cat-chip {
+    background: #F97A17; color: #fff; border-radius: 12px;
+    padding: 2px 10px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;
+}
+.city-tags-container .cat-chip .cat-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; }
+.city-tag-input {
+    border: none; outline: none; flex: 1; min-width: 120px;
+    font-size: 0.9rem; padding: 2px 4px; line-height: 1.8;
+    background: transparent;
+}
+.city-tag-input::placeholder { color: #adb5bd; font-size: 0.85rem; }
+.city-suggestions {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+    z-index: 1060; max-height: 200px; overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12); margin-top: 2px;
+}
+.city-suggestions.show { display: block; }
+.city-suggestion-item {
+    padding: 8px 12px; cursor: pointer; font-size: 0.9rem;
+}
+.city-suggestion-item:hover { background: #fff3e6; color: #F97A17; }
+</style>
 
 <script>
 function removePhoto(btn, photoId) {
@@ -72,5 +151,110 @@ function setBadge(photoId) {
     var badge = document.getElementById('badge-' + photoId);
     if (badge) badge.classList.remove('d-none');
 }
+
+// ── Listing location tag-input ──
+(function(){
+    var wrapper = document.getElementById('listing-location-wrapper');
+    var input = document.getElementById('listing-location-input');
+    var hidden = document.getElementById('listing-location-hidden');
+    var tagsContainer = document.getElementById('listing-location-tags');
+    var suggestions = document.getElementById('listing-location-suggestions');
+    if (!wrapper || !input || !hidden) return;
+
+    var cityList = {{ city_list|tojson }};
+    var selected = [];
+
+    function normalizeCity(name) {
+        return name.trim().replace(/\s+/g, ' ').replace(/\b\w/g, function(c){return c.toUpperCase();});
+    }
+
+    function renderChips() {
+        tagsContainer.querySelectorAll('.cat-chip').forEach(function(c){c.remove();});
+        selected.forEach(function(city) {
+            var chip = document.createElement('span');
+            chip.className = 'cat-chip';
+            chip.innerHTML = city + '<span class="cat-remove" onclick="event.stopPropagation();removeCity(\'' + city.replace(/'/g, "\\'") + '\')">&times;</span>';
+            tagsContainer.insertBefore(chip, input);
+        });
+        input.placeholder = selected.length ? 'Tambah kota lain...' : 'Ketik nama kota, Enter untuk tambah';
+    }
+
+    function updateHidden() {
+        hidden.value = selected.join(', ');
+    }
+
+    window.addListingCity = function(name) {
+        name = normalizeCity(name);
+        if (!name) return;
+        if (selected.indexOf(name) >= 0) { input.value = ''; suggestions.classList.remove('show'); return; }
+        selected.push(name);
+        renderChips();
+        input.value = '';
+        suggestions.innerHTML = '';
+        suggestions.classList.remove('show');
+        updateHidden();
+        input.focus();
+    };
+
+    window.removeCity = function(name) {
+        selected = selected.filter(function(c){return c !== name;});
+        renderChips();
+        updateHidden();
+        input.focus();
+    };
+
+    function showSuggestions(filter) {
+        var lc = filter.toLowerCase();
+        var matches = cityList.filter(function(c) {
+            return c.toLowerCase().indexOf(lc) >= 0 && selected.indexOf(c) < 0;
+        }).slice(0, 6);
+        if (!matches.length) { suggestions.innerHTML = ''; suggestions.classList.remove('show'); return; }
+        var html = '';
+        matches.forEach(function(city) {
+            html += '<div class="city-suggestion-item" data-city="' + city.replace(/"/g, '&quot;') + '">' + city + '</div>';
+        });
+        suggestions.innerHTML = html;
+        suggestions.classList.add('show');
+    }
+
+    input.addEventListener('input', function() {
+        var val = this.value.trim();
+        if (val) { showSuggestions(val); }
+        else { suggestions.innerHTML = ''; suggestions.classList.remove('show'); }
+    });
+
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            var val = this.value.replace(/,/g, '').trim();
+            if (val) window.addListingCity(val);
+        }
+        if (e.key === 'Backspace' && !this.value && selected.length) {
+            window.removeCity(selected[selected.length - 1]);
+        }
+    });
+
+    input.addEventListener('focus', function() {
+        var val = this.value.trim();
+        if (val) showSuggestions(val);
+    });
+
+    suggestions.addEventListener('click', function(e) {
+        var item = e.target.closest('.city-suggestion-item');
+        if (item) window.addListingCity(item.getAttribute('data-city'));
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.city-tag-wrapper')) {
+            suggestions.classList.remove('show');
+        }
+    });
+
+    // Pre-fill from hidden input (for edit)
+    if (hidden.value) {
+        selected = hidden.value.split(',').map(function(s){return normalizeCity(s);}).filter(Boolean);
+        renderChips();
+    }
+})();
 </script>
 {% endblock %}

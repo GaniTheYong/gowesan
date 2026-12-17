@@ -1,118 +1,219 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-
-<div class="row">
-    <div class="col-12">
-        <h4 class="fw-bold mb-1">Halo, {{ user.display_name }}</h4>
-        <p class="text-secondary small mb-4">Dashboard Member — kelola semua aktivitas Anda di Gowesan</p>
-    </div>
-</div>
-
 {% set tab = request.args.get('tab', 'profile') %}
 {% set bike_type_list = user.bike_type.split(',') if user.bike_type else [] %}
 {% set all_bike_types = ['Road Bike', 'MTB', 'Touring/Gravel', 'Ebike', 'Sepeda Lipat', 'Fixie'] %}
-<ul class="nav nav-tabs mb-4 flex-wrap" id="dashboardTabs" role="tablist">
+<ul class="nav nav-tabs mb-4 flex-wrap dashboard-tabs" id="dashboardTabs" role="tablist">
     <li class="nav-item"><a class="nav-link {{ 'active' if tab=='profile' }}" href="?tab=profile">Profil</a></li>
-    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='notif' }}" href="?tab=notif">Notifikasi</a></li>
-    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='listings' }}" href="?tab=listings">Dagangan</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='listings' }}" href="?tab=listings">Jualan</a></li>
     <li class="nav-item"><a class="nav-link {{ 'active' if tab=='events' }}" href="?tab=events">Event</a></li>
     <li class="nav-item"><a class="nav-link {{ 'active' if tab=='articles' }}" href="?tab=articles">Kontributor</a></li>
-    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='places' }}" href="?tab=places">Tempat Bagus</a></li>
-    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='communities' }}" href="?tab=communities">Komunitas</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='places' }}" href="?tab=places">Spot Bagus</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='communities' }}" href="?tab=communities">Komuniti</a></li>
     <li class="nav-item"><a class="nav-link {{ 'active' if tab=='saran' }}" href="?tab=saran">Saran</a></li>
-    <li class="nav-item"><a class="nav-link {{ 'active' if tab=='password' }}" href="?tab=password">Password</a></li>
+    <li class="nav-item"><a class="nav-link text-danger" href="{{ url_for('auth.logout') }}">Logout</a></li>
 </ul>
 
 {% if tab == 'profile' %}
 <!-- Profil Tab -->
 <div class="row">
     <div class="col-12">
-        <form method="POST" action="{{ url_for('auth.profile') }}" enctype="multipart/form-data" id="profileForm" onsubmit="return handleProfileSubmit(event)">
+        <!-- ── VIEW MODE (read-only) ── -->
+        <div id="profile-view">
+            <!-- Profil Card -->
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
-                    <h6 class="fw-bold mb-3">Profil</h6>
-                    <div class="row g-3 align-items-start">
-                        <div class="col-auto">
-                            <div id="preview-avatar-area" class="d-flex align-items-center justify-content-center rounded-circle border border-2 border-secondary" style="width:100px;height:100px;cursor:pointer;overflow:hidden;flex-shrink:0" onclick="document.getElementById('avatar-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('avatar-input').click()}" role="button" tabindex="0" aria-label="Upload foto profil">
-                                {% if user.avatar_url %}
-                                <img id="avatar-preview-img" src="{{ user.avatar_url }}" class="rounded-circle" style="width:100%;height:100%;object-fit:cover" alt="Avatar">
-                                {% else %}
-                                <i class="bi bi-person-circle text-secondary" style="font-size:60px"></i>
-                                {% endif %}
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h6 class="fw-bold mb-0">Profil</h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleProfileEdit()">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="flex-shrink-0">
+                            {% if user.avatar_url %}
+                            <img src="{{ user.avatar_url }}" class="rounded-circle" style="width:80px;height:80px;object-fit:cover" alt="Avatar">
+                            {% else %}
+                            <div class="rounded-circle bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center" style="width:80px;height:80px">
+                                <i class="bi bi-person-circle text-secondary" style="font-size:40px"></i>
                             </div>
-                            <input type="file" name="avatar" id="avatar-input" accept="image/*" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden" onchange="previewAvatar(this)">
+                            {% endif %}
                         </div>
-                        <div class="col">
-                            <div class="row g-2">
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label small fw-medium mb-1">Nama</label>
-                                    <input type="text" name="display_name" class="form-control form-control-sm" value="{{ user.display_name }}" required>
-                                </div>
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label small fw-medium mb-1">Kota <span class="text-danger">*</span></label>
-                                    <input type="text" name="city" class="form-control form-control-sm autocomplete-kota" value="{{ user.city or '' }}" placeholder="Ketik 3 huruf..." autocomplete="off" required>
-                                </div>
-                                <div class="col-12 mb-2">
-                                    <label class="form-label small fw-medium mb-1">Bio</label>
-                                    <textarea name="bio" class="form-control form-control-sm" rows="2">{{ user.bio or '' }}</textarea>
-                                </div>
-                                <div class="col-12 mb-2">
-                                    <label class="form-label small fw-medium mb-1">Tipe Sepeda <span class="text-danger">*</span></label>
-                                    <div class="d-flex flex-wrap gap-1" id="bike-type-group">
-                                        {% for t in all_bike_types %}
-                                        <div class="form-check form-check-inline mb-0">
-                                            <input type="checkbox" class="form-check-input" name="bike_type" value="{{ t }}" id="bike_{{ loop.index }}" {{ 'checked' if t in bike_type_list }}>
-                                            <label class="form-check-label small" for="bike_{{ loop.index }}">{{ t }}</label>
-                                        </div>
-                                        {% endfor %}
-                                    </div>
-                                    <div id="bike-type-error" class="text-danger small d-none"><i class="bi bi-exclamation-triangle me-1"></i>Pilih minimal 1 tipe sepeda.</div>
-                                </div>
+                        <div>
+                            <div class="fw-medium fs-6">{{ user.display_name }}</div>
+                            <div class="profile-info-label mt-1">Kota</div>
+                            <div class="profile-info-value">{{ user.city or '<span class="text-secondary">-</span>'|safe }}</div>
+                            <div class="profile-info-label">Bio</div>
+                            <div class="profile-info-value">{{ user.bio or '<span class="text-secondary">-</span>'|safe }}</div>
+                            <div class="profile-info-label">Tipe Sepeda</div>
+                            <div class="profile-info-value">
+                                {% if bike_type_list %}
+                                    {% for t in bike_type_list %}<span class="badge bg-secondary me-1 mb-1">{{ t }}</span>{% endfor %}
+                                {% else %}
+                                    <span class="text-secondary">-</span>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Kontak Card -->
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3">Kontak</h6>
-                    <input type="hidden" id="originalPhone" value="{{ user.phone or '' }}">
-                    <div class="row g-2">
+                    <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-medium mb-1">WhatsApp</label>
-                            <input type="text" name="phone" id="phoneInput" class="form-control form-control-sm" value="{{ user.phone or '' }}" placeholder="0812xxxx" onblur="checkPhoneUniqueness()">
-                            {% if user.phone %}
-                            <div class="form-text text-success small mb-0"><i class="bi bi-check-circle me-1"></i>WhatsApp tersimpan</div>
-                            {% else %}
-                            <div class="form-text text-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Isi nomor WA untuk bisa listing produk.</div>
-                            {% endif %}
+                            <div class="profile-info-label">WhatsApp</div>
+                            <div class="profile-info-value">
+                                {% if user.phone %}
+                                <i class="bi bi-check-circle text-success me-1"></i>{{ user.phone }}
+                                {% else %}
+                                <span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Belum diisi - wajib untuk listing produk.</span>
+                                {% endif %}
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-medium mb-1">Kontak Darurat (SOS)</label>
-                            <input type="text" name="emergency_contact" class="form-control form-control-sm" value="{{ user.emergency_contact or '' }}" placeholder="0812xxxx">
-                            <div class="form-text text-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Nomor yang dihubungi saat tombol SOS ditekan saat event.</div>
+                            <div class="profile-info-label">Kontak Darurat (SOS)</div>
+                            <div class="profile-info-value">
+                                {{ user.emergency_contact or '<span class="text-secondary">-</span>'|safe }}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-dark">Simpan Perubahan</button>
+
+        </div>
+
+        <!-- ── NOTIFIKASI Card - selalu tampil, langsung bisa edit ── -->
+        <div class="card shadow-sm mb-3 notif-section">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3"><i class="bi bi-bell me-2"></i>Preferensi Notifikasi</h6>
+                <form method="POST" action="{{ url_for('auth.profile') }}" id="notifForm">
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold mb-1">Reminder Event Sepeda</label>
+                            <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_event_local" {{ 'checked' if user.notify_event_local }} onchange="this.form.submit()"><label class="form-check-label small">Yang Kota Saya Saja</label></div>
+                            <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_event_national" {{ 'checked' if user.notify_event_national }} onchange="this.form.submit()"><label class="form-check-label small">Nasional</label></div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold mb-1">Listing Produk Baru</label>
+                            <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_product_local" {{ 'checked' if user.notify_product_local }} onchange="this.form.submit()"><label class="form-check-label small">Yang Kota Saya Saja</label></div>
+                            <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_product_national" {{ 'checked' if user.notify_product_national }} onchange="this.form.submit()"><label class="form-check-label small">Nasional</label></div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Keywords (pisah koma)</label>
+                        <div class="input-group">
+                            <input type="text" name="notify_keywords" class="form-control form-control-sm" value="{{ user.notify_keywords or '' }}" placeholder="contoh: brompton, carbon">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check-lg"></i></button>
+                        </div>
+                        <div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Saat produk yang Anda incar ada yang upload, akan ada notifikasi di aplikasi ini.</div>
+                    </div>
+                </form>
             </div>
-        </form>
+        </div>
+
+        <!-- ── EDIT MODE (hidden initially) ── -->
+        <div id="profile-edit" class="d-none">
+            <form method="POST" action="{{ url_for('auth.profile') }}" enctype="multipart/form-data" id="profileForm" onsubmit="return handleProfileSubmit(event)">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h6 class="fw-bold mb-0">Edit Profil</h6>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleProfileEdit()">
+                                <i class="bi bi-x-lg me-1"></i>Batal
+                            </button>
+                        </div>
+                        <div class="row g-3 align-items-start">
+                            <div class="col-auto">
+                                <div id="preview-avatar-area" class="d-flex align-items-center justify-content-center rounded-circle border border-2 border-secondary" style="width:100px;height:100px;cursor:pointer;overflow:hidden;flex-shrink:0" onclick="document.getElementById('avatar-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('avatar-input').click()}" role="button" tabindex="0" aria-label="Upload foto profil">
+                                    {% if user.avatar_url %}
+                                    <img id="avatar-preview-img" src="{{ user.avatar_url }}" class="rounded-circle" style="width:100%;height:100%;object-fit:cover" alt="Avatar">
+                                    {% else %}
+                                    <i class="bi bi-person-circle text-secondary" style="font-size:60px"></i>
+                                    {% endif %}
+                                </div>
+                                <input type="file" name="avatar" id="avatar-input" accept="image/*" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden" onchange="previewAvatar(this)">
+                            </div>
+                            <div class="col">
+                                <div class="row g-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-medium mb-1">Nama</label>
+                                        <input type="text" name="display_name" class="form-control form-control-sm" value="{{ user.display_name }}" required>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-medium mb-1">Kota <span class="text-danger">*</span></label>
+                                        <input type="text" name="city" class="form-control form-control-sm autocomplete-kota" value="{{ user.city or '' }}" placeholder="Ketik 3 huruf..." autocomplete="off" required>
+                                    </div>
+                                    <div class="col-12 mb-2">
+                                        <label class="form-label small fw-medium mb-1">Bio</label>
+                                        <textarea name="bio" class="form-control form-control-sm" rows="2">{{ user.bio or '' }}</textarea>
+                                    </div>
+                                    <div class="col-12 mb-2">
+                                        <label class="form-label small fw-medium mb-1">Tipe Sepeda <span class="text-danger">*</span></label>
+                                        <div class="d-flex flex-wrap gap-1" id="bike-type-group">
+                                            {% for t in all_bike_types %}
+                                            <div class="form-check form-check-inline mb-0">
+                                                <input type="checkbox" class="form-check-input" name="bike_type" value="{{ t }}" id="bike_{{ loop.index }}" {{ 'checked' if t in bike_type_list }}>
+                                                <label class="form-check-label small" for="bike_{{ loop.index }}">{{ t }}</label>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        <div id="bike-type-error" class="text-danger small d-none"><i class="bi bi-exclamation-triangle me-1"></i>Pilih minimal 1 tipe sepeda.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kontak Card -->
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">Kontak</h6>
+                        <input type="hidden" id="originalPhone" value="{{ user.phone or '' }}">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-medium mb-1">WhatsApp</label>
+                                <input type="text" name="phone" id="phoneInput" class="form-control form-control-sm" value="{{ user.phone or '' }}" placeholder="0812xxxx" onblur="checkPhoneUniqueness()">
+                                {% if user.phone %}
+                                <div class="form-text text-success small mb-0"><i class="bi bi-check-circle me-1"></i>WhatsApp tersimpan</div>
+                                {% else %}
+                                <div class="form-text text-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Isi nomor WA untuk bisa listing produk.</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-medium mb-1">Kontak Darurat (SOS)</label>
+                                <input type="text" name="emergency_contact" class="form-control form-control-sm" value="{{ user.emergency_contact or '' }}" placeholder="0812xxxx">
+                                <div class="form-text text-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Nomor yang dihubungi saat tombol SOS ditekan saat event.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="submit" class="btn btn-gowesan">Simpan Perubahan</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="toggleProfileEdit()">Batal</button>
+                </div>
+            </form>
+            <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary btn-sm mb-1"><i class="bi bi-key me-1"></i>Ganti Password</a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm mb-1"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        </div>
 
         <!-- Credit Info -->
-        <div class="card shadow-sm mt-4">
+        <div class="card shadow-sm mt-3">
             <div class="card-body">
                 <h6 class="fw-bold mb-2"><i class="bi bi-coin text-warning me-2"></i>Credit: <strong>{{ user.credits }}</strong>
-                    {% if user.credits > 0 and user.credits_expiry %}
+                    {% if user.credits is not none and user.credits > 0 and user.credits_expiry %}
                     <span class="text-secondary small fw-normal">· Exp: {{ user.credits_expiry.strftime('%d %b %Y') }}</span>
                     {% endif %}
                     <a href="{{ url_for('auth.credits') }}" class="btn btn-sm btn-outline-warning py-0 px-2 ms-2">+ Add Credit</a>
                 </h6>
                 <p class="text-secondary small mb-0">
-                    <i class="bi bi-info-circle me-1"></i>Credit ini bisa dipakai untuk memasang iklan di Marketplace menjual barang bekas atau baru.
-                    Cek tab <a href="{{ url_for('auth.dashboard', tab='listings') }}" class="text-warning text-decoration-none fw-medium">Dagangan</a> untuk memulai.
+                    <i class="bi bi-info-circle me-1"></i>Credit ini bisa dipakai untuk memasang iklan di Pasar Jual barang bekas atau baru.
+                    Cek tab <a href="{{ url_for('auth.dashboard', tab='listings') }}" class="text-warning text-decoration-none fw-medium">Jualan</a> untuk memulai.
                 </p>
             </div>
         </div>
@@ -135,58 +236,30 @@
     </div>
 </div>
 
-{% elif tab == 'notif' %}
-<!-- Notifikasi Tab -->
-<form method="POST" action="{{ url_for('auth.profile') }}">
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h6 class="fw-bold mb-3">Preferensi Notifikasi</h6>
-            <div class="mb-3">
-                <label class="form-label small fw-bold">Reminder Event Sepeda</label>
-                <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_event_local" {{ 'checked' if user.notify_event_local }}><label class="form-check-label small">Yang Kota Saya Saja</label></div>
-                <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_event_national" {{ 'checked' if user.notify_event_national }}><label class="form-check-label small">Nasional</label></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label small fw-bold">Listing Produk Baru</label>
-                <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_product_local" {{ 'checked' if user.notify_product_local }}><label class="form-check-label small">Yang Kota Saya Saja</label></div>
-                <div class="form-check"><input type="checkbox" class="form-check-input" name="notify_product_national" {{ 'checked' if user.notify_product_national }}><label class="form-check-label small">Nasional</label></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label small fw-medium">Keywords (pisah koma)</label>
-                <input type="text" name="notify_keywords" class="form-control" value="{{ user.notify_keywords or '' }}" placeholder="contoh: brompton, carbon">
-                <div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Saat produk yang Anda incar ada yang upload, akan ada notifikasi di aplikasi ini.</div>
-            </div>
-        </div>
-    </div>
-    <button type="submit" class="btn btn-dark mt-3">Simpan Notifikasi</button>
-</form>
-
 {% elif tab == 'listings' %}
 <!-- Listing Tab -->
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h6 class="fw-bold mb-0">Dagangan</h6>
+        <h6 class="fw-bold mb-0">Jualan</h6>
         <div class="small mt-1">
             <span class="text-warning"><i class="bi bi-coin me-1"></i>Credit: <strong>{{ user.credits }}</strong></span>
             {% if user.credits > 0 and user.credits_expiry %}
             <span class="text-secondary small">· Exp: {{ user.credits_expiry.strftime('%d %b %Y') }}</span>
             {% endif %}
             <a href="{{ url_for('auth.credits') }}" class="btn btn-sm btn-outline-warning py-0 px-2 ms-2">+ Add Credit</a>
-            <div class="text-secondary small mt-1"><i class="bi bi-info-circle me-1"></i>Credit ini bisa dipakai untuk memasang iklan di Marketplace menjual barang baru ataupun bekas.</div>
+            <div class="text-secondary small mt-1"><i class="bi bi-info-circle me-1"></i>Credit ini bisa dipakai untuk memasang iklan di Pasar Jual barang baru ataupun bekas.</div>
         </div>
     </div>
 </div>
 
 <!-- Toggle Button & Inline Create Form -->
-{% if user.phone and user.avatar_url %}
-<button type="button" id="listing-toggle-btn" class="btn btn-dark mb-3" onclick="var f=document.getElementById('listing-create-form');var b=this;if(f.classList.contains('d-none')){f.classList.remove('d-none');b.innerHTML='<i class=bi bi-x-lg me-1></i>Tutup Form';b.classList.replace('btn-dark','btn-outline-secondary');}else{f.classList.add('d-none');b.innerHTML='<i class=bi bi-plus-lg me-1></i>Buat Dagangan';b.classList.replace('btn-outline-secondary','btn-dark');}">
-    <i class="bi bi-plus-lg me-1"></i>Buat Dagangan
+<button type="button" id="listing-toggle-btn" class="btn btn-gowesan mb-3" onclick="toggleListingForm()">
+    <i class="bi bi-plus-lg me-1"></i>Jualan
 </button>
-{% endif %}
 
 {% if user.phone %}
 <div id="listing-create-form" class="d-none">
-    <h6 class="fw-bold mb-1"><i class="bi bi-shop me-2 text-warning"></i>Buat Listing Baru</h6>
+    <h6 class="fw-bold mb-1"><i class="bi bi-shop me-2 text-warning"></i>Jualan Baru</h6>
     <p class="text-warning small mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Listing akan disimpan sebagai draft. Publish dari dashboard untuk melanjutkan.</p>
 
     <form method="POST" action="{{ url_for('listing.create_listing') }}" enctype="multipart/form-data" onsubmit="var btn=this.querySelector('button[type=submit]');btn.disabled=true;btn.innerHTML='<span class=spinner-border spinner-border-sm me-1></span>Menyimpan...'">
@@ -195,17 +268,11 @@
                 <h6 class="fw-bold mb-3">1. Upload Foto (max 4)</h6>
                 <div id="preview-listing-photos" class="article-upload-preview article-upload-preview--4col" onclick="var inp=document.getElementById('listing-photos-input');if(inp)inp.click();" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('listing-photos-input');if(inp)inp.click();}" role="button" tabindex="0" aria-label="Pilih foto listing">
                     <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="listing-preview-placeholder">
-                        <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                        <div><i class="bi bi-images fs-1 d-block mb-1"></i>Tambah, Edit foto - klik di sini</div>
                     </div>
                 </div>
                 <input type="file" name="photos" id="listing-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-listing-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
                 <div class="form-text mt-1">Pilih maks 4 foto sekaligus. Foto pertama = foto utama.</div>
-            </div>
-        </div>
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                <h6 class="fw-bold mb-3">2. Upload Video (opsional, max 1)</h6>
-                <input type="file" name="video" class="form-control" accept="video/*">
             </div>
         </div>
         <div class="card shadow-sm mb-3">
@@ -223,15 +290,23 @@
                         <select name="category" class="form-select">{% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label class="form-label small">Kota</label>
-                        <input type="text" name="location" class="form-control autocomplete-kota" placeholder="Ketik 3 huruf..." autocomplete="off">
+                        <label class="form-label small">Kota <span class="text-danger">*</span></label>
+                        <div class="city-tag-wrapper" id="listing-location-wrapper">
+                            <div class="city-tags-container" id="listing-location-tags">
+                                <input type="text" class="city-tag-input" id="listing-location-input"
+                                       placeholder="Ketik nama kota, Enter untuk tambah" autocomplete="off">
+                            </div>
+                            <div class="city-suggestions" id="listing-location-suggestions"></div>
+                            <input type="hidden" name="location" id="listing-location-hidden" value="">
+                        </div>
+                        <div class="form-text small">Bisa lebih dari 1 kota. Ketik nama kota lalu tekan Enter.</div>
                     </div>
                 </div>
-                <div class="mb-3"><label class="form-label small">Link Toko Online (opsional)</label><input type="url" name="online_store_url" class="form-control" placeholder="https://tokopedia.com/..."></div>
+                <div class="mb-3"><label class="form-label small">Link Toko Online (opsional)</label><input type="url" name="online_store_url" class="form-control" placeholder="https://tokopedia.com/..."><div class="form-text small">Copy paste link produk anda di toko online</div></div>
                 <div class="mb-3"><label class="form-label small">Perkiraan Harga Jual</label><input type="number" name="price" class="form-control" required placeholder="500000"><div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Akan terjadi komunikasi Anda dan calon pembeli lewat WA tentang harga, cara kirim, dan lainnya.</div></div>
             </div>
         </div>
-        <button type="submit" class="btn btn-dark mb-4"><i class="bi bi-save me-1"></i>Simpan ke Draft</button>
+        <button type="submit" class="btn btn-gowesan mb-4"><i class="bi bi-save me-1"></i>Simpan ke Draft</button>
     </form>
 </div>
 {% endif %}
@@ -239,21 +314,21 @@
 <!-- Daftar Dagangan -->
 {% if listings %}
     {% for l in listings %}
-    <div class="card shadow-sm border mb-2" id="listing-card-{{ l.id }}">
-        <div class="card-body p-2">
-            <div class="row g-2 align-items-start">
+    <div class="card shadow-sm border mb-1" id="listing-card-{{ l.id }}">
+        <div class="card-body py-1 px-2">
+            <div class="row g-1 align-items-start">
                 <!-- Image -->
                 <div class="col-auto">
-                    <div class="rounded" style="width:80px;height:80px;{% if l.primary_photo %}background:url({{ l.primary_photo }}) center/cover{% else %}background:#2a2a2a{% endif %}">
-                        {% if not l.primary_photo %}<i class="bi bi-image text-secondary d-flex justify-content-center align-items-center h-100"></i>{% endif %}
+                    <div class="rounded" style="width:48px;height:48px;{% if l.primary_photo %}background:url({{ l.primary_photo }}) center/cover{% else %}background:#2a2a2a{% endif %}">
+                        {% if not l.primary_photo %}<i class="bi bi-image text-secondary d-flex justify-content-center align-items-center h-100" style="font-size:0.8rem;"></i>{% endif %}
                     </div>
                 </div>
                 <!-- Title + Description + Status -->
                 <div class="col">
-                    <div class="fw-medium">{{ l.title }}</div>
-                    <div class="small text-secondary">{{ (l.description or '')[:100] }}{% if l.description and l.description|length > 100 %}...{% endif %}</div>
-                    <div class="mt-1 d-flex align-items-center gap-1 flex-wrap">
-                        <span class="badge bg-{{ 'secondary' if l.status=='draft' else 'warning' if l.status in ('waiting_payment','waiting_approval') else 'success' if l.status=='published' else 'info' if l.status=='habis' else 'danger' }}">
+                    <div class="small fw-medium">{{ l.title }}</div>
+                    <div class="text-secondary" style="font-size:0.75rem;">{{ (l.description or '')[:80] }}{% if l.description and l.description|length > 80 %}...{% endif %}</div>
+                    <div class="mt-0 d-flex align-items-center gap-1 flex-wrap" style="font-size:0.7rem;">
+                        <span class="badge bg-{{ 'secondary' if l.status=='draft' else 'warning' if l.status in ('waiting_payment','waiting_approval') else 'success' if l.status=='published' else 'info' if l.status=='habis' else 'danger' }}" style="font-size:0.65rem;">
                             {{ {'draft':'Draft','waiting_payment':'Menunggu Bayar','waiting_approval':'Menunggu Approval','published':'Dipublikasi','habis':'Terjual','sold':'Terjual','rejected':'Ditolak'}.get(l.status, l.status|replace('_',' ')|title) }}
                         </span>
                         {% if l.price %}<span class="text-success small">Rp {{ l.price|price }}</span>{% endif %}
@@ -262,7 +337,7 @@
                     </div>
                     <!-- Publish/credit controls for draft & waiting_approval listings -->
                     {% if l.status == 'draft' %}
-                    <div class="mt-2 bg-dark rounded p-2 d-flex align-items-center gap-2 flex-wrap">
+                    <div class="mt-2 d-flex align-items-center gap-2 flex-wrap" style="background:#F97A17;border-radius:6px;padding:8px;">
                         <label class="small mb-0 text-secondary">Tgl Mulai:</label>
                         <input type="date" class="form-control form-control-sm" style="width:130px" id="start-date-{{ l.id }}" onchange="calcExpiry('{{ l.id }}')">
                         <label class="small mb-0 text-secondary">Hari:</label>
@@ -273,7 +348,7 @@
                         </button>
                     </div>
                     {% elif l.status == 'waiting_approval' %}
-                    <div class="mt-2 bg-dark rounded p-2 d-flex align-items-center gap-2 flex-wrap">
+                    <div class="mt-2 d-flex align-items-center gap-2 flex-wrap" style="background:#F97A17;border-radius:6px;padding:8px;">
                         <label class="small mb-0 text-secondary">Tgl Mulai:</label>
                         <input type="date" class="form-control form-control-sm" style="width:130px" id="start-date-{{ l.id }}" value="{{ l.start_date.strftime('%Y-%m-%d') if l.start_date else '' }}" onchange="calcExpiry('{{ l.id }}')">
                         <label class="small mb-0 text-secondary">Hari:</label>
@@ -285,22 +360,22 @@
                     </div>
                     {% endif %}
                     <!-- Action buttons -->
-                    <div class="mt-1">
+                    <div class="mt-0">
                         {% if l.status in ('draft', 'waiting_approval', 'habis', 'sold') %}
-                        <a href="{{ url_for('listing.edit_listing', listing_id=l.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2">Edit</a>
+                        <a href="{{ url_for('listing.edit_listing', listing_id=l.id) }}" class="btn btn-sm btn-gowesan py-0 px-2" style="font-size:0.7rem;">Edit</a>
                         {% if l.status == 'draft' %}
-                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="markListingSold('{{ l.id }}')" title="Tandai sudah terjual">Terjual</button>
+                        <button type="button" class="btn btn-sm btn-gowesan py-0 px-2" onclick="markListingSold('{{ l.id }}')" style="font-size:0.7rem;">Terjual</button>
                         {% endif %}
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="if(confirm('Hapus?')){var f=document.createElement('form');f.method='POST';f.action='{{ url_for('listing.delete_listing', listing_id=l.id) }}';document.body.appendChild(f);f.submit()}">Hapus</button>
-                        {% endif %}
-                        {% if l.status in ('published', 'waiting_approval') %}
-                        <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="markListingSold('{{ l.id }}')">Terjual</button>
+                        <button type="button" class="btn btn-sm py-0 px-2" onclick="if(confirm('Hapus?')){var f=document.createElement('form');f.method='POST';f.action='{{ url_for('listing.delete_listing', listing_id=l.id) }}';document.body.appendChild(f);f.submit()}" style="color:#dc3545;border:1px solid #dc3545;background:#fff;font-size:0.7rem;">Hapus</button>
                         {% endif %}
                         {% if l.status in ('published', 'waiting_approval') %}
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="stopListing('{{ l.id }}')">Stop</button>
+                        <button type="button" class="btn btn-sm btn-gowesan py-0 px-2" onclick="markListingSold('{{ l.id }}')" style="font-size:0.7rem;">Terjual</button>
+                        {% endif %}
+                        {% if l.status in ('published', 'waiting_approval') %}
+                        <button type="button" class="btn btn-sm py-0 px-2" onclick="stopListing('{{ l.id }}')" style="color:#dc3545;border:1px solid #dc3545;background:#fff;font-size:0.7rem;">Stop</button>
                         {% endif %}
                         {% if l.status == 'waiting_payment' %}
-                        <a href="{{ url_for('listing.invoice') }}?ids={{ l.id }}" class="btn btn-sm btn-outline-info py-0 px-2">Invoice</a>
+                        <a href="{{ url_for('listing.invoice') }}?ids={{ l.id }}" class="btn btn-sm py-0 px-2" style="color:#0dcaf0;border:1px solid #0dcaf0;background:#fff;font-size:0.7rem;">Invoice</a>
                         {% endif %}
                     </div>
                 </div>
@@ -326,7 +401,7 @@
     <div class="col-lg-12">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h6 class="fw-bold mb-0"><i class="bi bi-calendar-event me-2 text-danger"></i>Event</h6>
-            <button class="btn btn-dark btn-sm" onclick="toggleEventForm(this)" type="button">
+            <button class="btn btn-gowesan btn-sm" onclick="toggleEventForm(this)" type="button">
                 <i class="bi bi-plus-lg me-1"></i>Buat Event
             </button>
         </div>
@@ -335,6 +410,8 @@
             <form method="POST" action="{{ url_for('event.create_event') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('event-submit-btn');if(b)b.disabled=true;b.innerHTML='<span class=spinner-border spinner-border-sm></span> Menyimpan...'">
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-calendar-event me-2 text-danger"></i>Buat Event Baru</h6>
+                    <p class="text-secondary small mb-3">Anda akan mendapatkan credit {{ event_publish_credit }} setelah Event ini di approve &amp; publish.</p>
                     <!-- Poster -->
                     <div class="mb-3">
                         <label class="form-label small fw-medium">Poster / Flyer (opsional)</label>
@@ -351,7 +428,7 @@
                         <label class="form-label small fw-medium">Foto Tambahan (maks 3)</label>
                         <div id="preview-event-photos" class="article-upload-preview mb-2" onclick="var inp=document.getElementById('event-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('event-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Pilih foto event">
                             <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="event-preview-placeholder">
-                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
+                                <div><i class="bi bi-images fs-1 d-block mb-1"></i>Tambah, Edit foto - klik di sini</div>
                             </div>
                         </div>
                         <input type="file" name="photos" id="event-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-event-photos" data-preview-limit="3" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
@@ -380,8 +457,8 @@
                         <div class="col-md-4">
                             <label class="form-label small fw-medium">Tipe Event</label>
                             <select name="event_type" class="form-select" id="event-type-select">
-                                <option value="public">🌍 Publik — semua orang bisa ikut</option>
-                                <option value="private">🔒 Private — hanya dengan link/undangan</option>
+                                <option value="public">🌍 Publik - semua orang bisa ikut</option>
+                                <option value="private">🔒 Private - hanya dengan link/undangan</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -472,28 +549,28 @@
             </div>
 
             <div class="d-flex gap-2 justify-content-end mb-4">
-                <button type="submit" id="event-submit-btn" class="btn btn-dark">
+                <button type="submit" id="event-submit-btn" class="btn btn-gowesan">
                     <i class="bi bi-plus-lg me-1"></i>Buat Event
                 </button>
             </div>
         </form>
         </div><!-- end event-form-wrapper -->
 
-        <!-- Event Search -->
-        <div id="event-search-wrapper" class="mb-3">
-            <label class="form-label small fw-medium mb-1">Cari Event Sepeda</label>
-            <div class="input-group">
-                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
-                <input type="text" id="search-event-city" class="form-control autocomplete-kota" placeholder="ketik nama kota" autocomplete="off" oninput="searchEvents()">
-            </div>
-            <div id="search-results" class="mt-3"></div>
-        </div>
-
-        <!-- My Events List -->
-        {% if events %}
+        <!-- My Events - separated upcoming vs past -->
+        {% set upcoming_events = [] %}
+        {% set past_events = [] %}
         {% for e in events %}
+            {% if e.start_date and e.start_date >= now %}
+                {% set _ = upcoming_events.append(e) %}
+            {% else %}
+                {% set _ = past_events.append(e) %}
+            {% endif %}
+        {% endfor %}
+
+        {% if events %}
+        <!-- Upcoming -->
+        {% for e in upcoming_events %}
         {% set is_creator = e.creator_id == current_user.id %}
-        {% set is_participant = e.is_participant(current_user.id) %}
         {% set my_participation = e.get_participation(current_user.id) %}
         <div class="card shadow-sm border mb-2">
             <div class="card-body p-3">
@@ -528,13 +605,9 @@
                             <a href="{{ url_for('event.detail_event', event_id=e.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Detail</a>
                             {% if is_creator %}
                             <a href="{{ url_for('event.edit_event', event_id=e.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
-                            <a href="{{ url_for('event.event_participants', event_id=e.id) }}" class="btn btn-sm btn-outline-info">
-                                <i class="bi bi-people me-1"></i>Peserta
-                            </a>
+                            <a href="{{ url_for('event.event_participants', event_id=e.id) }}" class="btn btn-sm btn-outline-info"><i class="bi bi-people me-1"></i>Peserta</a>
                             {% if e.pending_count > 0 %}
-                            <a href="{{ url_for('event.event_participants', event_id=e.id) }}" class="btn btn-sm btn-outline-warning">
-                                <i class="bi bi-hourglass-split me-1"></i>{{ e.pending_count }} Pending
-                            </a>
+                            <a href="{{ url_for('event.event_participants', event_id=e.id) }}" class="btn btn-sm btn-outline-warning"><i class="bi bi-hourglass-split me-1"></i>{{ e.pending_count }} Pending</a>
                             {% endif %}
                             {% elif my_participation %}
                             <form method="POST" action="{{ url_for('event.cancel_registration', event_id=e.id) }}" class="d-inline" onsubmit="return confirm('Batal ikut event ini?')">
@@ -547,15 +620,108 @@
             </div>
         </div>
         {% endfor %}
+
+        <!-- Past Events (collapsed by default) -->
+        {% if past_events %}
+        <div class="card shadow-sm border mb-2">
+            <div class="card-body p-2">
+                <button class="btn btn-sm btn-link text-secondary text-decoration-none w-100 text-start d-flex justify-content-between align-items-center" onclick="var el=document.getElementById('past-events-list');el.classList.toggle('d-none');var icon=this.querySelector('.toggle-icon');icon.classList.toggle('bi-chevron-down');icon.classList.toggle('bi-chevron-up');" type="button">
+                    <span><i class="bi bi-clock-history me-2"></i>Event Lewat ({{ past_events|length }})</span>
+                    <i class="bi bi-chevron-down toggle-icon"></i>
+                </button>
+                <div id="past-events-list" class="d-none mt-2">
+                {% for e in past_events %}
+                {% set is_creator = e.creator_id == current_user.id %}
+                <div class="card border mb-1">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-medium small">{{ e.title }}</span>
+                                <span class="text-secondary small ms-2">{% if e.start_date %}{{ e.start_date.strftime('%d %b %Y') }}{% endif %}</span>
+                                {% if e.pace %}<span class="badge bg-light text-dark border small ms-1">{{ {'easy':'Mudah','moderate':'Sedang','hard':'Berat','race':'Balap'}.get(e.pace, e.pace) }}</span>{% endif %}
+                            </div>
+                            <a href="{{ url_for('event.detail_event', event_id=e.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-eye"></i></a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         {% else %}
+        <div class="text-center py-4 text-secondary">
+            <i class="bi bi-calendar-x fs-2 d-block mb-1"></i>
+            <p>Belum ada event. Buat event pertamamu atau join event dari <a href="{{ url_for('event.list_events') }}" class="text-decoration-none">halaman event</a>.</p>
+        </div>
         {% endif %}
     </div>
 </div>
 
 {% elif tab == 'articles' %}
-<!-- Kontributor Tab — Tulis Artikel -->
+<!-- Kontributor Tab - Tulis Artikel -->
 <div class="row justify-content-center">
     <div class="col-lg-12">
+        <!-- Toggle Button -->
+        <button type="button" id="article-toggle-btn" class="btn btn-gowesan mb-3" onclick="var f=document.getElementById('article-create-form');var b=this;if(f.classList.contains('d-none')){f.classList.remove('d-none');b.innerHTML='<i class=bi bi-x-lg me-1></i>Tutup Form';b.classList.replace('btn-gowesan','btn-outline-secondary');}else{f.classList.add('d-none');b.innerHTML='<i class=bi bi-plus-lg me-1></i>Tulis Artikel';b.classList.replace('btn-outline-secondary','btn-gowesan');}">
+            <i class="bi bi-plus-lg me-1"></i>Tulis Artikel
+        </button>
+
+        <!-- Form (hidden by default) -->
+        <div id="article-create-form" class="d-none">
+            <h6 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2 text-success"></i>Tulis Artikel Baru</h6>
+            <p class="text-secondary small mb-3">Anda akan mendapatkan credit {{ article_publish_credit }} setelah Artikel ini di publish.</p>
+
+            <form method="POST" action="{{ url_for('article.create_article') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('article-dash-submit-btn');if(b)b.disabled=true;var t=document.getElementById('article-dash-terbit-btn');if(t)t.disabled=true;">
+                <input type="hidden" name="action" id="article-action" value="save_draft">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <div id="preview-article-images" class="article-upload-preview mb-2" onclick="var inp=document.getElementById('article-images-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();var inp=document.getElementById('article-images-input');if(inp)inp.click();}" role="button" tabindex="0" aria-label="Pilih foto artikel">
+                                <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="preview-placeholder">
+                                    <div><i class="bi bi-images fs-1 d-block mb-1"></i>Tambah, Edit foto - klik di sini</div>
+                                </div>
+                            </div>
+                            <input type="file" name="images" id="article-images-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-article-images" data-preview-limit="3" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                            <div class="form-text small">Pilih maks 3 foto sekaligus. Klik area foto untuk mengganti.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Judul Artikel <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required placeholder="Contoh: 7 Tips Merawat Rantai Sepeda Agar Awet">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
+                            <select name="category" class="form-select" required>
+                                <option value="">-- Pilih Kategori --</option>
+                                {% for cat in ['Tips','Review','Tutorial','Event','Berita','Peralatan','Rute','Nutrisi','Pemula','Lainnya'] %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Isi Artikel <span class="text-danger">*</span></label>
+                            <textarea name="content" class="form-control" rows="14" required placeholder="Tulis isi artikel kamu di sini. Cukup teks biasa, tidak perlu format HTML."></textarea>
+                            <div class="form-text small">Tulis dengan bahasa santai &mdash; pembaca kamu sesama pesepeda.</div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 justify-content-end mb-4">
+                    <button type="submit" id="article-dash-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('article-action').value='save_draft'">
+                        <i class="bi bi-bookmark me-1"></i>Simpan Dulu
+                    </button>
+                    <button type="submit" id="article-dash-terbit-btn" class="btn btn-gowesan" onclick="document.getElementById('article-action').value='publish'">
+                        <i class="bi bi-send me-1"></i>Terbitkan
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <!-- Daftar Artikel User -->
         {% if articles %}
         <h6 class="fw-bold mb-3"><i class="bi bi-list-ul me-2"></i>Artikel Saya <small class="text-secondary fw-normal">({{ articles|length }})</small></h6>
@@ -586,7 +752,7 @@
                             </form>
                             {% if a.status == 'draft' %}
                             <form method="POST" action="{{ url_for('article.submit_draft_article', article_id=a.id) }}" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-dark"><i class="bi bi-send me-1"></i>Terbitkan</button>
+                                <button type="submit" class="btn btn-sm btn-gowesan"><i class="bi bi-send me-1"></i>Terbitkan</button>
                             </form>
                             {% endif %}
                         </div>
@@ -596,95 +762,51 @@
         </div>
         {% endfor %}
         {% endif %}
-
-        <!-- Toggle Button -->
-        <button type="button" id="article-toggle-btn" class="btn btn-dark mb-3" onclick="var f=document.getElementById('article-create-form');var b=this;if(f.classList.contains('d-none')){f.classList.remove('d-none');b.innerHTML='<i class=bi bi-x-lg me-1></i>Tutup Form';b.classList.replace('btn-dark','btn-outline-secondary');}else{f.classList.add('d-none');b.innerHTML='<i class=bi bi-plus-lg me-1></i>Tulis Artikel';b.classList.replace('btn-outline-secondary','btn-dark');}">
-            <i class="bi bi-plus-lg me-1"></i>Tulis Artikel
-        </button>
-
-        <!-- Form (hidden by default) -->
-        <div id="article-create-form" class="d-none">
-            <h6 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2 text-success"></i>Tulis Artikel Baru</h6>
-            <p class="text-secondary small mb-3">Upload dulu foto-foto kamu, lalu tulis judul dan isi artikel.</p>
-
-            <form method="POST" action="{{ url_for('article.create_article') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('article-dash-submit-btn');if(b)b.disabled=true;var t=document.getElementById('article-dash-terbit-btn');if(t)t.disabled=true;">
-                <input type="hidden" name="action" id="article-action" value="save_draft">
-                <div class="card shadow-sm mb-3">
-                    <div class="card-body">
-                        <div class="mb-4">
-                            <div id="preview-article-images" class="article-upload-preview mb-2" onclick="var inp=document.getElementById('article-images-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();var inp=document.getElementById('article-images-input');if(inp)inp.click();}" role="button" tabindex="0" aria-label="Pilih foto artikel">
-                                <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="preview-placeholder">
-                                    <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
-                                </div>
-                            </div>
-                            <input type="file" name="images" id="article-images-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-article-images" data-preview-limit="3" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
-                            <div class="form-text small">Pilih maks 3 foto sekaligus. Klik area foto untuk mengganti.</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Judul Artikel <span class="text-danger">*</span></label>
-                            <input type="text" name="title" class="form-control" required placeholder="Contoh: 7 Tips Merawat Rantai Sepeda Agar Awet">
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
-                            <select name="category" class="form-select" required>
-                                <option value="">-- Pilih Kategori --</option>
-                                {% for cat in ['Tips','Review','Tutorial','Event','Berita','Peralatan','Rute','Nutrisi','Pemula','Lainnya'] %}
-                                <option value="{{ cat }}">{{ cat }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Isi Artikel <span class="text-danger">*</span></label>
-                            <textarea name="content" class="form-control" rows="14" required placeholder="Tulis isi artikel kamu di sini. Cukup teks biasa, tidak perlu format HTML."></textarea>
-                            <div class="form-text small">Tulis dengan bahasa santai &mdash; pembaca kamu sesama pesepeda.</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">YouTube (opsional)</label>
-                            <input type="url" name="youtube_embed" class="form-control" placeholder="https://www.youtube.com/embed/xxxxx">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="d-flex gap-2 justify-content-end mb-4">
-                    <button type="submit" id="article-dash-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('article-action').value='save_draft'">
-                        <i class="bi bi-bookmark me-1"></i>Simpan Dulu
-                    </button>
-                    <button type="submit" id="article-dash-terbit-btn" class="btn btn-dark" onclick="document.getElementById('article-action').value='publish'">
-                        <i class="bi bi-send me-1"></i>Terbitkan
-                    </button>
-                </div>
-            </form>
-        </div>
     </div>
 </div>
 
 {% elif tab == 'places' %}
-<!-- Tempat Bagus Tab -->
+<!-- Spot Bagus Tab -->
 <div class="row justify-content-center">
     <div class="col-lg-12">
-        <!-- Toggle Button — di atas -->
-        <button type="button" id="place-toggle-btn" class="btn btn-dark mb-3" onclick="var f=document.getElementById('place-create-form');var b=this;if(f.classList.contains('d-none')){f.classList.remove('d-none');b.innerHTML='<i class=bi bi-x-lg me-1></i>Tutup Form';b.classList.replace('btn-dark','btn-outline-secondary');}else{f.classList.add('d-none');b.innerHTML='<i class=bi bi-plus-lg me-1></i>Buat Tempat Bagus';b.classList.replace('btn-outline-secondary','btn-dark');}">
-            <i class="bi bi-plus-lg me-1"></i>Buat Tempat Bagus
+        <!-- Toggle Button - di atas -->
+        <button type="button" id="place-toggle-btn" class="btn btn-gowesan mb-3" onclick="var f=document.getElementById('place-create-form');var b=this;if(f.classList.contains('d-none')){f.classList.remove('d-none');b.innerHTML='<i class=bi bi-x-lg me-1></i>Tutup Form';b.classList.replace('btn-gowesan','btn-outline-secondary');}else{f.classList.add('d-none');b.innerHTML='<i class=bi bi-plus-lg me-1></i>Buat Spot Bagus';b.classList.replace('btn-outline-secondary','btn-gowesan');}">
+            <i class="bi bi-plus-lg me-1"></i>Buat Spot Bagus
         </button>
 
         <!-- Form (hidden by default) -->
         <div id="place-create-form" class="d-none">
             <h6 class="fw-bold mb-1"><i class="bi bi-geo-alt me-2 text-info"></i>Tambah Tempat Baru</h6>
-            <p class="text-secondary small mb-3">Tandai lokasi Google Maps dulu, upload foto, isi detail tempat, lalu simpan atau kirim untuk approval.</p>
-
+            <p class="text-secondary small mb-3">Anda akan mendapatkan credit {{ place_publish_credit }} setelah Spot Bagus ini di publish.</p>
+            
             <form method="POST" action="{{ url_for('place.create_place') }}" enctype="multipart/form-data" onsubmit="var b=document.getElementById('place-dash-submit-btn');if(b)b.disabled=true;var t=document.getElementById('place-dash-terbit-btn');if(t)t.disabled=true;">
-                <input type="hidden" name="action" id="place-action" value="save_draft">
+                <input type="hidden" name="action" id="place-dash-action" value="save_draft">
                 <div class="card shadow-sm mb-3">
                     <div class="card-body">
-                        <!-- Google Maps -->
+                        <!-- Nama Tempat -->
                         <div class="mb-3">
-                            <label class="form-label small fw-medium">Lokasi Google Maps <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-medium">Nama Tempat <span class="text-danger">*</span></label>
+                            <input type="text" name="title" id="place-title" class="form-control" required placeholder="Contoh: Warung Kopi Puncak Bintang">
+                            <div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>edit nama tempat jika tidak sesuai</div>
+                        </div>
+
+                        <!-- Foto -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Foto Tempat (maks 4)</label>
+                            <div id="preview-place-photos" class="article-upload-preview article-upload-preview--4col mb-2" onclick="var inp=document.getElementById('place-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('place-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Pilih foto tempat">
+                                <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="place-preview-placeholder">
+                                    <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih - klik di sini</div>
+                                </div>
+                            </div>
+                            <input type="file" name="photos" id="place-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-place-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+                            <div class="form-text small">Pilih maks 4 foto. Klik area foto untuk mengganti.</div>
+                        </div>
+
+                        <!-- Google Maps (opsional) -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Lokasi Google Maps</label>
                             <div class="input-group mb-2">
-                                <input type="text" name="google_maps_url" id="place-gmaps-url" class="form-control" placeholder="Paste link Google Maps di sini..." oninput="autoDetectLocation()">
+                                <input type="text" name="google_maps_url" id="place-gmaps-url" class="form-control" placeholder="Paste link Google Maps di sini..." oninput="autoDetectPlaceLocation()">
                                 <button type="button" id="place-gps-btn" class="btn btn-outline-danger" title="Ambil lokasi saya sekarang">
                                     <i class="bi bi-geo-alt-fill"></i>
                                 </button>
@@ -696,19 +818,12 @@
                             </div>
                         </div>
 
-                        <!-- Preview Map Embed - full-width -->
+                        <!-- Preview Map -->
                         <div id="place-map-container" class="d-none mb-3">
-                            <div style="border-radius:8px;overflow:hidden;border:1px solid #dee2e6">
-                                <iframe id="place-map-iframe"
-                                        width="100%" height="300"
-                                        style="border:0;display:block"
-                                        allowfullscreen loading="lazy"
-                                        referrerpolicy="no-referrer-when-downgrade">
-                                </iframe>
-                            </div>
+                            <div id="place-map" style="width:100%;height:300px;border-radius:8px;border:1px solid #dee2e6"></div>
                         </div>
 
-                        <!-- City (auto-detect dari GPS/GMaps) -->
+                        <!-- City (auto-detect) -->
                         <div class="row g-2 mb-3">
                             <div class="col-md-10">
                                 <label class="form-label small fw-medium">Kota <span class="text-danger">*</span></label>
@@ -730,40 +845,29 @@
                             <input type="text" name="address" id="place-address" class="form-control" placeholder="Jl. Raya Puncak No. 123, Bogor">
                         </div>
 
-                        <!-- Judul - di bawah lokasi, sebelum foto -->
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Nama Tempat <span class="text-danger">*</span></label>
-                            <input type="text" name="title" id="place-title" class="form-control" required placeholder="Contoh: Warung Kopi Puncak Bintang">
-                            <div class="form-text text-warning"><i class="bi bi-exclamation-triangle me-1"></i>edit nama tempat jika tidak sesuai</div>
-                        </div>
+                        <!-- Video (opsional) dihapus -->
 
-                        <!-- Foto -->
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Foto Tempat (maks 4)</label>
-                            <div id="preview-place-photos" class="article-upload-preview article-upload-preview--4col mb-2" onclick="var inp=document.getElementById('place-photos-input');if(inp)inp.click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inp=document.getElementById('place-photos-input');if(inp)inp.click()}" role="button" tabindex="0" aria-label="Pilih foto tempat">
-                                <div class="article-upload-placeholder text-center text-secondary d-flex align-items-center justify-content-center" id="place-preview-placeholder">
-                                    <div><i class="bi bi-images fs-1 d-block mb-1"></i>Foto belum dipilih — klik di sini</div>
-                                </div>
-                            </div>
-                            <input type="file" name="photos" id="place-photos-input" class="preview-upload-multi" accept="image/*" multiple data-preview="preview-place-photos" data-preview-limit="4" style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
-                            <div class="form-text small">Pilih maks 4 foto. Klik area foto untuk mengganti.</div>
-                        </div>
-
-                        <!-- Video (opsional) -->
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Video Pendek (opsional, maks 30 detik)</label>
-                            <input type="file" name="video" class="form-control" accept="video/*">
-                        </div>
-
-                        <!-- Kategori -->
+                        <!-- Kategori (bisa pilih lebih dari 1) -->
                         <div class="mb-3">
                             <label class="form-label small fw-medium">Kategori <span class="text-danger">*</span></label>
-                            <select name="category" class="form-select" required>
-                                <option value="">-- Pilih Kategori --</option>
-                                {% for cat in ['Cafe & Resto','Bengkel Sepeda','Homestay','Spot Foto','Spot Cycling','Taman & Alam','Toko Sepeda','Lainnya'] %}
-                                <option value="{{ cat }}">{{ cat }}</option>
-                                {% endfor %}
-                            </select>
+                            <div class="category-multi-wrapper">
+                                <input type="hidden" name="category" id="place-category-hidden" value="">
+                                <div class="category-display" id="place-category-display" onclick="toggleCategoryDropdown(event)">
+                                    <span class="text-muted small">-- Pilih Kategori --</span>
+                                </div>
+                                <div class="category-dropdown" id="place-category-dropdown">
+                                    {% for cat in place_categories %}
+                                    <label class="category-option">
+                                        <input type="checkbox" value="{{ cat }}" class="category-checkbox" onchange="updateCategorySelection()">
+                                        <span>{{ cat }}</span>
+                                    </label>
+                                    {% endfor %}
+                                    <div class="category-dropdown-actions">
+                                        <button type="button" class="category-apply-btn" onclick="applyCategorySelection()">Terapkan</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-text small">Pilih minimal 1, bisa lebih dari 1 kategori.</div>
                         </div>
 
                         <!-- Deskripsi -->
@@ -775,19 +879,19 @@
                 </div>
 
                 <div class="d-flex gap-2 justify-content-end mb-4">
-                    <button type="submit" id="place-dash-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('place-action').value='save_draft'">
+                    <button type="submit" id="place-dash-submit-btn" class="btn btn-outline-secondary" onclick="document.getElementById('place-dash-action').value='save_draft'">
                         <i class="bi bi-bookmark me-1"></i>Simpan Dulu
                     </button>
-                    <button type="submit" id="place-dash-terbit-btn" class="btn btn-dark" onclick="document.getElementById('place-action').value='publish'">
+                    <button type="submit" id="place-dash-terbit-btn" class="btn btn-gowesan" onclick="document.getElementById('place-dash-action').value='publish'">
                         <i class="bi bi-send me-1"></i>Terbitkan
                     </button>
                 </div>
             </form>
         </div>
 
-        <!-- Daftar Tempat User — di bawah form -->
+        <!-- Daftar Tempat User - di bawah form -->
         {% if places %}
-        <h6 class="fw-bold mb-3 mt-4"><i class="bi bi-list-ul me-2"></i>Tempat Saya <small class="text-secondary fw-normal">({{ places_pag.total }})</small></h6>
+        <h6 class="fw-bold mb-3 mt-4"><i class="bi bi-list-ul me-2"></i>Spot Saya <small class="text-secondary fw-normal">({{ places_pag.total }})</small></h6>
         {% for p in places %}
         <div class="card shadow-sm border mb-2">
             <div class="card-body p-3">
@@ -802,7 +906,9 @@
                     <div class="col">
                         <div class="fw-medium">{{ p.title }}</div>
                         <div class="d-flex gap-2 align-items-center flex-wrap mt-1">
-                            <span class="badge bg-secondary small">{{ p.category }}</span>
+                            {% for cat in p.category_list %}
+                            <span class="badge bg-secondary small me-1">{{ cat }}</span>
+                            {% endfor %}
                             <span class="badge bg-{{ 'warning' if p.approval_status=='pending' else 'info' if p.approval_status=='submitted' else 'success' if p.approval_status=='approved' else 'danger' }} small">
                                 {{ {'pending':'Draft','submitted':'Menunggu Approval','approved':'Disetujui','rejected':'Ditolak'}.get(p.approval_status, p.approval_status) }}
                             </span>
@@ -815,7 +921,7 @@
                             </form>
                             {% if p.approval_status == 'pending' %}
                             <form method="POST" action="{{ url_for('place.submit_draft_place', place_id=p.id) }}" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-dark"><i class="bi bi-send me-1"></i>Terbitkan</button>
+                                <button type="submit" class="btn btn-sm btn-gowesan"><i class="bi bi-send me-1"></i>Terbitkan</button>
                             </form>
                             {% endif %}
                         </div>
@@ -846,7 +952,7 @@
 
         <!-- Action Buttons -->
         <div class="d-flex gap-2 mb-4">
-            <a href="{{ url_for('community.create_community') }}" class="btn btn-dark">
+            <a href="{{ url_for('community.create_community') }}" class="btn btn-gowesan">
                 <i class="bi bi-plus-lg me-1"></i>Buat Komunitas
             </a>
             <a href="{{ url_for('community.join_page') }}" class="btn btn-outline-dark">
@@ -866,7 +972,7 @@
                     <div class="p-3 border-bottom">
                         <div class="fw-medium small mb-2">{{ comm.name }}</div>
                         {% for m in members %}
-                        <div class="d-flex align-items-center justify-content-between bg-dark rounded p-2 mb-1">
+                        <div class="d-flex align-items-center justify-content-between mb-1" style="background:#F97A17;border-radius:6px;padding:8px;">
                             <div>
                                 <span class="fw-medium small">{{ m.user.display_name }}</span>
                                 <span class="text-secondary ms-2 small">{{ m.reason[:60] if m.reason else '' }}{% if m.reason and m.reason|length > 60 %}...{% endif %}</span>
@@ -972,7 +1078,7 @@
                 </div>
             </div>
             <div class="d-flex gap-2 justify-content-end mb-4">
-                <button type="submit" id="saran-submit-btn" class="btn btn-dark">
+                <button type="submit" id="saran-submit-btn" class="btn btn-gowesan">
                     <i class="bi bi-send me-1"></i>Kirim Saran
                 </button>
             </div>
@@ -1002,19 +1108,6 @@
         {% endif %}
     </div>
 </div>
-
-{% elif tab == 'password' %}
-<div class="col-md-5">
-    <div class="card shadow-sm"><div class="card-body">
-        <h6 class="fw-bold mb-3">Ubah Password</h6>
-        <form method="POST" action="{{ url_for('auth.change_password') }}">
-            <div class="mb-3"><label class="form-label small">Password Lama</label><input type="password" name="old_password" class="form-control" required></div>
-            <div class="mb-3"><label class="form-label small">Password Baru</label><input type="password" name="new_password1" class="form-control" required minlength="6"></div>
-            <div class="mb-3"><label class="form-label small">Konfirmasi Password Baru</label><input type="password" name="new_password2" class="form-control" required minlength="6"></div>
-            <button type="submit" class="btn btn-dark">Ubah Password</button>
-        </form>
-    </div></div>
-</div>
 {% endif %}
 
 <!-- Modal: Konfirmasi WhatsApp -->
@@ -1032,15 +1125,127 @@
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                <button type="button" class="btn btn-dark" onclick="confirmPhoneMatch()">Konfirmasi</button>
+                <button type="button" class="btn btn-gowesan" onclick="confirmPhoneMatch()">Konfirmasi</button>
             </div>
         </div>
     </div>
 </div>
 
+<style>
+/* Category multi-select */
+.category-multi-wrapper { position: relative; }
+.category-display {
+    border: 1px solid #dee2e6; border-radius: 6px;
+    padding: 8px 12px; min-height: 42px; cursor: pointer;
+    background: #fff; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.category-display .cat-chip {
+    background: #F97A17; color: #fff; border-radius: 12px;
+    padding: 2px 10px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;
+}
+.category-display .cat-chip .cat-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; }
+.category-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+    z-index: 1060; max-height: 260px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    margin-top: 2px;
+}
+.category-dropdown.show { display: block; }
+.category-option {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    cursor: pointer; margin: 0; font-size: 0.9rem;
+}
+.category-option:hover { background: #f3f4f6; }
+.category-option input[type="checkbox"] { accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0; pointer-events: auto; }
+.category-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.category-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer;
+}
+.category-apply-btn:hover { background: #e06d10; }
+
+/* City tag-input */
+.city-tag-wrapper { position: relative; }
+.city-tags-container {
+    border: 1px solid #dee2e6; border-radius: 6px;
+    padding: 6px 8px; min-height: 42px;
+    background: #fff; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    cursor: text;
+}
+.city-tags-container .cat-chip {
+    background: #F97A17; color: #fff; border-radius: 12px;
+    padding: 2px 10px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;
+}
+.city-tags-container .cat-chip .cat-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; }
+.city-tag-input {
+    border: none; outline: none; flex: 1; min-width: 120px;
+    font-size: 0.9rem; padding: 2px 4px; line-height: 1.8;
+    background: transparent;
+}
+.city-tag-input::placeholder { color: #adb5bd; font-size: 0.85rem; }
+.city-suggestions {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+    z-index: 1060; max-height: 200px; overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12); margin-top: 2px;
+}
+.city-suggestions.show { display: block; }
+.city-suggestion-item {
+    padding: 8px 12px; cursor: pointer; font-size: 0.9rem;
+}
+.city-suggestion-item:hover { background: #fff3e6; color: #F97A17; }
+</style>
+
 <script>
 var _profileFormSubmitting = false;
 var _phoneChecking = false;
+
+function toggleListingForm() {
+    {% if not user.phone and not user.avatar_url %}
+    if (confirm('⚠️ Kamu belum upload foto profil dan no WA.\nSilakan lengkapi profil kamu dulu.\n\nKlik OK untuk edit profil sekarang.')) {
+        window.location.href = '?tab=profile&edit=1';
+    }
+    return;
+    {% elif not user.phone %}
+    if (confirm('⚠️ Kamu belum mengisi nomor WhatsApp.\nSilakan lengkapi profil kamu dulu.\n\nKlik OK untuk edit profil sekarang.')) {
+        window.location.href = '?tab=profile&edit=1';
+    }
+    return;
+    {% elif not user.avatar_url %}
+    if (confirm('⚠️ Kamu belum upload foto profil.\nSilakan lengkapi profil kamu dulu.\n\nKlik OK untuk edit profil sekarang.')) {
+        window.location.href = '?tab=profile&edit=1';
+    }
+    return;
+    {% endif %}
+    var f = document.getElementById('listing-create-form');
+    var b = document.getElementById('listing-toggle-btn');
+    if (f.classList.contains('d-none')) {
+        f.classList.remove('d-none');
+        b.innerHTML = '<i class="bi bi-x-lg me-1"></i>Tutup Form';
+        b.classList.replace('btn-gowesan', 'btn-outline-secondary');
+    } else {
+        f.classList.add('d-none');
+        b.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Jualan';
+        b.classList.replace('btn-outline-secondary', 'btn-gowesan');
+    }
+}
+
+function toggleProfileEdit() {
+    var view = document.getElementById('profile-view');
+    var edit = document.getElementById('profile-edit');
+    if (view.classList.contains('d-none')) {
+        view.classList.remove('d-none');
+        edit.classList.add('d-none');
+    } else {
+        view.classList.add('d-none');
+        edit.classList.remove('d-none');
+    }
+}
 
 function copyReferralLink() {
     var inp = document.getElementById('referral-link');
@@ -1124,7 +1329,7 @@ function handleProfileSubmit(e) {
             alert(d.error);
             return;
         }
-        // Phone unique — show confirmation modal
+        // Phone unique - show confirmation modal
         document.getElementById('phoneConfirmInput').value = '';
         document.getElementById('phoneConfirmError').classList.add('d-none');
         new bootstrap.Modal(document.getElementById('phoneConfirmModal')).show();
@@ -1183,127 +1388,6 @@ function toggleEventForm(btn) {
         f.style.display = 'none';
         btn.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Buat Event';
     }
-}
-
-// Auto load search results on page load
-document.addEventListener('DOMContentLoaded', function() {
-    // Load national events by default
-    fetch('/events/api/events/search?page=1')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            if (data.events && data.events.length > 0) {
-                var resultsDiv = document.getElementById('search-results');
-                var html = '';
-                for (var i = 0; i < data.events.length; i++) {
-                    var e = data.events[i];
-                    var dateStr = e.start_date ? new Date(e.start_date).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'}) : 'TBA';
-                    var priceStr = e.ticket_price && e.ticket_price > 0 ? 'Rp ' + Number(e.ticket_price).toLocaleString('id-ID') : 'Gratis';
-                    var participantsStr = (e.participant_count || 0) + '/' + (e.max_participants || '∞');
-                    html += '<a href="/events/' + e.id + '" class="text-decoration-none text-dark">' +
-                        '<div class="card shadow-sm border mb-2">' +
-                        '<div class="card-body p-3">' +
-                        '<div class="fw-medium">' + e.title + '</div>' +
-                        '<div class="d-flex gap-2 align-items-center flex-wrap mt-1">' +
-                        '<span class="badge bg-' + (e.event_type=='public'?'info':'warning') + ' small">' + (e.event_type=='public'?'Publik':'Private') + '</span>' +
-                        '<span class="badge bg-secondary small">' + priceStr + '</span>' +
-                        '<small class="text-secondary"><i class="bi bi-calendar me-1"></i>' + dateStr + '</small>' +
-                        '<small class="text-secondary"><i class="bi bi-geo-alt me-1"></i>' + (e.start_location || '') + '</small>' +
-                        '<small class="text-secondary"><i class="bi bi-people me-1"></i>' + participantsStr + '</small>' +
-                        '</div></div></div></a>';
-                }
-                resultsDiv.innerHTML = html;
-            }
-        });
-});
-
-function searchEvents(page) {
-    page = page || 1;
-    var city = document.getElementById('search-event-city').value.trim();
-    var resultsDiv = document.getElementById('search-results');
-    resultsDiv.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border spinner-border-sm me-2"></div>Mencari event...</div>';
-
-    var url = '/events/api/events/search?page=' + page;
-    if (city) {
-        url += '&city=' + encodeURIComponent(city);
-    }
-
-    fetch(url)
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            if (data.events && data.events.length > 0) {
-                var html = '';
-                if (city) {
-                    html += '<div class="text-secondary small mb-2">Menampilkan ' + data.total + ' event</div>';
-                }
-                for (var i = 0; i < data.events.length; i++) {
-                    var e = data.events[i];
-                    var dateStr = e.start_date ? new Date(e.start_date).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'}) : 'TBA';
-                    var priceStr = e.ticket_price && e.ticket_price > 0 ? 'Rp ' + Number(e.ticket_price).toLocaleString('id-ID') : 'Gratis';
-                    var participantsStr = (e.participant_count || 0) + '/' + (e.max_participants || '∞');
-                    html += '<a href="/events/' + e.id + '" class="text-decoration-none text-dark">' +
-                        '<div class="card shadow-sm border mb-2">' +
-                        '<div class="card-body p-3">' +
-                        '<div class="fw-medium">' + e.title + '</div>' +
-                        '<div class="d-flex gap-2 align-items-center flex-wrap mt-1">' +
-                        '<span class="badge bg-' + (e.event_type=='public'?'info':'warning') + ' small">' + (e.event_type=='public'?'Publik':'Private') + '</span>' +
-                        '<span class="badge bg-secondary small">' + priceStr + '</span>' +
-                        '<small class="text-secondary"><i class="bi bi-calendar me-1"></i>' + dateStr + '</small>' +
-                        '<small class="text-secondary"><i class="bi bi-geo-alt me-1"></i>' + (e.start_location || '') + '</small>' +
-                        '<small class="text-secondary"><i class="bi bi-people me-1"></i>' + participantsStr + '</small>' +
-                        '</div></div></div></a>';
-                }
-                // Pagination
-                if (data.pages > 1) {
-                    html += '<div class="d-flex justify-content-center gap-2 mt-2">';
-                    if (data.page > 1) {
-                        html += '<button class="btn btn-sm btn-outline-light" onclick="searchEvents(' + (data.page - 1) + ')">« Sebelumnya</button>';
-                    }
-                    html += '<span class="btn btn-sm btn-secondary disabled">' + data.page + '/' + data.pages + '</span>';
-                    if (data.page < data.pages) {
-                        html += '<button class="btn btn-sm btn-outline-light" onclick="searchEvents(' + (data.page + 1) + ')">Selanjutnya »</button>';
-                    }
-                    html += '</div>';
-                }
-                resultsDiv.innerHTML = html;
-            } else {
-                var msg = '';
-                if (city) {
-                    msg = '<div class="alert alert-warning text-center"><i class="bi bi-exclamation-triangle me-2"></i>Di kota <strong>' + city + '</strong> belum ada event yang tersedia.</div>';
-                    // Show national events as fallback
-                    fetch('/events/api/events/search?page=1')
-                        .then(function(r) { return r.json(); })
-                        .then(function(natData) {
-                            if (natData.events && natData.events.length > 0) {
-                                msg += '<hr class="border-secondary"><p class="text-secondary small text-center mb-2">Berikut event yang tersedia dari kota lain:</p>';
-                                for (var i = 0; i < natData.events.length; i++) {
-                                    var e = natData.events[i];
-                                    var dateStr = e.start_date ? new Date(e.start_date).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'}) : 'TBA';
-                                    var priceStr = e.ticket_price && e.ticket_price > 0 ? 'Rp ' + Number(e.ticket_price).toLocaleString('id-ID') : 'Gratis';
-                                    var participantsStr = (e.participant_count || 0) + '/' + (e.max_participants || '∞');
-                                    msg += '<a href="/events/' + e.id + '" class="text-decoration-none text-dark">' +
-                                        '<div class="card shadow-sm border mb-2">' +
-                                        '<div class="card-body p-3">' +
-                                        '<div class="fw-medium">' + e.title + '</div>' +
-                                        '<div class="d-flex gap-2 align-items-center flex-wrap mt-1">' +
-                                        '<span class="badge bg-' + (e.event_type=='public'?'info':'warning') + ' small">' + (e.event_type=='public'?'Publik':'Private') + '</span>' +
-                                        '<span class="badge bg-secondary small">' + priceStr + '</span>' +
-                                        '<small class="text-secondary"><i class="bi bi-calendar me-1"></i>' + dateStr + '</small>' +
-                                        '<small class="text-secondary"><i class="bi bi-geo-alt me-1"></i>' + (e.start_location || '') + '</small>' +
-                                        '<small class="text-secondary"><i class="bi bi-people me-1"></i>' + participantsStr + '</small>' +
-                                        '</div></div></div></a>';
-                                }
-                                resultsDiv.innerHTML = msg;
-                            }
-                        });
-                } else {
-                    msg = '<div class="text-center py-4 text-secondary"><i class="bi bi-calendar-x display-4 d-block mb-2"></i><p>Tidak ada event ditemukan.</p></div>';
-                }
-                resultsDiv.innerHTML = msg;
-            }
-        })
-        .catch(function(err) {
-            document.getElementById('search-results').innerHTML = '<div class="alert alert-danger">Gagal mencari event. Coba lagi.</div>';
-        });
 }
 
 // Listing: calculate expiry date from start date + days
@@ -1368,7 +1452,7 @@ function updateListingDays(listingId) {
 
 // Stop a listing (published or waiting_approval)
 function stopListing(listingId) {
-    // Custom dialog — Terjual? atau Belum?
+    // Custom dialog - Terjual? atau Belum?
     var overlay = document.createElement('div');
     overlay.id = 'stop-overlay-' + listingId;
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center';
@@ -1419,6 +1503,270 @@ function addField(form, name, value) {
     i.value = value;
     form.appendChild(i);
 }
+
+// ── Place form: Google Maps helpers ──
+var placeMap = null;
+var placeMarker = null;
+
+function autoDetectPlaceLocation() {
+    var url = document.getElementById('place-gmaps-url').value.trim();
+    var container = document.getElementById('place-map-container');
+    var spinner = document.getElementById('place-geo-spinner');
+    var latField = document.getElementById('place-lat');
+    var lngField = document.getElementById('place-lng');
+    var cityField = document.getElementById('place-city');
+    var addrField = document.getElementById('place-address');
+    var detectBtn = document.getElementById('place-detect-btn');
+
+    if (!url) {
+        container.classList.add('d-none');
+        spinner.classList.add('d-none');
+        detectBtn.style.display = 'none';
+        return;
+    }
+
+    var coords = null;
+    // maps.google.com/maps?q=lat,lng  |  /maps/place/.../@lat,lng  |  !3dLAT!4dLNG
+    var latlngMatch = url.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (latlngMatch) {
+        coords = { lat: parseFloat(latlngMatch[1]), lng: parseFloat(latlngMatch[2]) };
+    } else {
+        var atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (atMatch) {
+            coords = { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+        } else {
+            var markMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+            if (markMatch) {
+                coords = { lat: parseFloat(markMatch[1]), lng: parseFloat(markMatch[2]) };
+            }
+        }
+    }
+
+    if (coords) {
+        latField.value = coords.lat;
+        lngField.value = coords.lng;
+        detectBtn.style.display = 'block';
+
+        // Render Leaflet map
+        container.classList.remove('d-none');
+        setTimeout(function() {
+            if (!placeMap) {
+                placeMap = L.map('place-map').setView([coords.lat, coords.lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(placeMap);
+            } else {
+                placeMap.setView([coords.lat, coords.lng], 15);
+            }
+            if (placeMarker) placeMap.removeLayer(placeMarker);
+            placeMarker = L.marker([coords.lat, coords.lng]).addTo(placeMap);
+        }, 100);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // GPS button handler
+    var gpsBtn = document.getElementById('place-gps-btn');
+    if (gpsBtn && navigator.geolocation) {
+        gpsBtn.addEventListener('click', function() {
+            var status = document.getElementById('place-gps-status');
+            var text = document.getElementById('place-gps-text');
+            var latField = document.getElementById('place-lat');
+            var lngField = document.getElementById('place-lng');
+            var cityField = document.getElementById('place-city');
+
+            status.classList.remove('d-none');
+            text.textContent = 'Mendapatkan lokasi...';
+
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                latField.value = pos.coords.latitude;
+                lngField.value = pos.coords.longitude;
+                text.textContent = 'Lokasi: ' + pos.coords.latitude + ', ' + pos.coords.longitude;
+                setTimeout(function() { status.classList.add('d-none'); }, 3000);
+
+                var gmapsUrl = document.getElementById('place-gmaps-url');
+                gmapsUrl.value = 'https://www.google.com/maps?q=' + pos.coords.latitude + ',' + pos.coords.longitude;
+                autoDetectPlaceLocation();
+            }, function(err) {
+                text.textContent = 'Gagal: ' + err.message;
+                setTimeout(function() { status.classList.add('d-none'); }, 3000);
+            });
+        });
+    } else if (gpsBtn) {
+        gpsBtn.style.display = 'none';
+    }
+
+    // Detect (reverse geocode) button
+    var detectBtn = document.getElementById('place-detect-btn');
+    if (detectBtn) {
+        detectBtn.addEventListener('click', function() {
+            var lat = document.getElementById('place-lat').value;
+            var lng = document.getElementById('place-lng').value;
+            var cityField = document.getElementById('place-city');
+            var addrField = document.getElementById('place-address');
+            var spinner = document.getElementById('place-geo-spinner');
+
+            if (!lat || !lng) return;
+            spinner.classList.remove('d-none');
+
+            fetch('/places/reverse-geocode?lat=' + lat + '&lng=' + lng)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    spinner.classList.add('d-none');
+                    if (data.city) cityField.value = data.city;
+                    if (data.address) addrField.value = data.address;
+                })
+                .catch(function() {
+                    spinner.classList.add('d-none');
+                });
+        });
+    }
+
+    // ── Category multi-select ──
+    window.toggleCategoryDropdown = function(e) {
+        e.stopPropagation();
+        document.getElementById('place-category-dropdown').classList.toggle('show');
+    };
+    window.updateCategorySelection = function() {
+        var dd = document.getElementById('place-category-dropdown');
+        var display = document.getElementById('place-category-display');
+        var hidden = document.getElementById('place-category-hidden');
+        var checked = dd.querySelectorAll('.category-checkbox:checked');
+        var vals = []; var chips = '';
+        checked.forEach(function(cb) {
+            vals.push(cb.value);
+            chips += '<span class="cat-chip">' + cb.value + '<span class="cat-remove" onclick="event.stopPropagation();window.removeCategoryChip(\'' + cb.value.replace(/'/g, "\\'") + '\')">&times;</span></span>';
+        });
+        hidden.value = vals.join(',');
+        display.innerHTML = vals.length ? chips : '<span class="text-muted small">-- Pilih Kategori --</span>';
+    };
+    window.applyCategorySelection = function() {
+        document.getElementById('place-category-dropdown').classList.remove('show');
+    };
+    window.removeCategoryChip = function(val) {
+        var cbs = document.getElementById('place-category-dropdown').querySelectorAll('.category-checkbox');
+        cbs.forEach(function(cb) { if (cb.value === val) cb.checked = false; });
+        updateCategorySelection();
+    };
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.category-multi-wrapper') && !e.target.closest('.city-tag-wrapper')) {
+            var dd = document.getElementById('place-category-dropdown');
+            if (dd) dd.classList.remove('show');
+            var sug = document.getElementById('listing-location-suggestions');
+            if (sug) sug.classList.remove('show');
+        }
+    });
+
+    // ── Listing location tag-input ──
+    (function(){
+        var wrapper = document.getElementById('listing-location-wrapper');
+        var input = document.getElementById('listing-location-input');
+        var hidden = document.getElementById('listing-location-hidden');
+        var tagsContainer = document.getElementById('listing-location-tags');
+        var suggestions = document.getElementById('listing-location-suggestions');
+        if (!wrapper || !input || !hidden) return;
+
+        var cityList = {{ city_list|tojson }};
+        var selected = [];
+
+        function normalizeCity(name) {
+            return name.trim().replace(/\s+/g, ' ').replace(/\b\w/g, function(c){return c.toUpperCase();});
+        }
+
+        function renderChips() {
+            tagsContainer.querySelectorAll('.cat-chip').forEach(function(c){c.remove();});
+            selected.forEach(function(city) {
+                var chip = document.createElement('span');
+                chip.className = 'cat-chip';
+                chip.innerHTML = city + '<span class="cat-remove" onclick="event.stopPropagation();removeCity(\'' + city.replace(/'/g, "\\'") + '\')">&times;</span>';
+                tagsContainer.insertBefore(chip, input);
+            });
+            input.placeholder = selected.length ? 'Tambah kota lain...' : 'Ketik nama kota, Enter untuk tambah';
+        }
+
+        function updateHidden() {
+            hidden.value = selected.join(', ');
+        }
+
+        window.addListingCity = function(name) {
+            name = normalizeCity(name);
+            if (!name) return;
+            if (selected.indexOf(name) >= 0) { input.value = ''; suggestions.classList.remove('show'); return; }
+            selected.push(name);
+            renderChips();
+            input.value = '';
+            suggestions.innerHTML = '';
+            suggestions.classList.remove('show');
+            updateHidden();
+            input.focus();
+        };
+
+        window.removeCity = function(name) {
+            selected = selected.filter(function(c){return c !== name;});
+            renderChips();
+            updateHidden();
+            input.focus();
+        };
+
+        function showSuggestions(filter) {
+            var lc = filter.toLowerCase();
+            var matches = cityList.filter(function(c) {
+                return c.toLowerCase().indexOf(lc) >= 0 && selected.indexOf(c) < 0;
+            }).slice(0, 6);
+            if (!matches.length) { suggestions.innerHTML = ''; suggestions.classList.remove('show'); return; }
+            var html = '';
+            matches.forEach(function(city) {
+                html += '<div class="city-suggestion-item" data-city="' + city.replace(/"/g, '&quot;') + '">' + city + '</div>';
+            });
+            suggestions.innerHTML = html;
+            suggestions.classList.add('show');
+        }
+
+        input.addEventListener('input', function() {
+            var val = this.value.trim();
+            if (val) { showSuggestions(val); }
+            else { suggestions.innerHTML = ''; suggestions.classList.remove('show'); }
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                var val = this.value.replace(/,/g, '').trim();
+                if (val) window.addListingCity(val);
+            }
+            if (e.key === 'Backspace' && !this.value && selected.length) {
+                window.removeCity(selected[selected.length - 1]);
+            }
+        });
+
+        input.addEventListener('focus', function() {
+            var val = this.value.trim();
+            if (val) showSuggestions(val);
+        });
+
+        suggestions.addEventListener('click', function(e) {
+            var item = e.target.closest('.city-suggestion-item');
+            if (item) window.addListingCity(item.getAttribute('data-city'));
+        });
+
+        // Pre-fill from hidden input (for edit page)
+        if (hidden.value) {
+            selected = hidden.value.split(',').map(function(s){return normalizeCity(s);}).filter(Boolean);
+            renderChips();
+        }
+    })();
+
+    // Auto-open place form if ?open=form
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('open') === 'form') {
+        var toggleBtn = document.getElementById('place-toggle-btn');
+        if (toggleBtn) toggleBtn.click();
+    }
+    // Auto-open profile edit if ?edit=1
+    if (urlParams.get('edit') === '1') {
+        toggleProfileEdit();
+    }
+});
 </script>
 
 {% endblock %}

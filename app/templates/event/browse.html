@@ -1,16 +1,58 @@
 {% extends "base.html" %}{% block title %}Event{% endblock %}
 {% block content %}
-<h4 class="fw-bold mb-1"><i class="bi bi-calendar-event me-2"></i>Event & Ride</h4>
+<h4 class="fw-bold mb-1" style="color:#F97A17;">Event Sepeda</h4>
 <p class="mb-3"><i class="bi bi-exclamation-triangle me-1 text-warning"></i>Temukan event cycling seru di sekitarmu. Daftar dan ikuti ride bareng komunitas.</p>
-<form class="row g-2 mb-4 mt-2">
-    <div class="col-md-3"><input type="text" name="location" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ request.args.get('location','') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}"></div>
-    <div class="col-md-3"><select name="type" class="form-select form-select-sm"><option value="">Semua Tipe</option><option value="public" {{ 'selected' if request.args.get('type')=='public' }}>Publik</option><option value="private" {{ 'selected' if request.args.get('type')=='private' }}>Private</option><option value="community" {{ 'selected' if request.args.get('type')=='community' }}>Komunitas</option></select></div>
-    <div class="col-md-3"><select name="pace" class="form-select form-select-sm"><option value="">Semua Pace</option>{% for p in pace_options %}<option value="{{ p }}" {{ 'selected' if request.args.get('pace')==p }}>{{ p }}</option>{% endfor %}</select></div>
-    <div class="col-md-2"><button type="submit" class="btn btn-dark btn-sm w-100">Filter</button></div>
+
+<!-- Search Bar: Kota → Pace → Search -->
+<form class="search-bar mb-3" id="searchForm" action="{{ url_for('event.list_events') }}" method="get">
+    <div class="search-bar-inner">
+        <!-- Kota (multi-select) -->
+        <div class="city-selector-wrapper">
+            <input type="hidden" id="cityHidden" name="locations" value="{{ searched_city }}">
+            <input type="text" id="cityInput"
+                   class="search-input city-input"
+                   placeholder="Semua kota"
+                   value="{{ searched_city.replace(',', ', ') if searched_city else '' }}"
+                   autocomplete="off" readonly>
+            <div class="city-dropdown city-checkbox-dropdown" id="cityDropdown">
+                {% for city in city_list %}
+                <label class="city-option city-checkbox-option">
+                    <input type="checkbox" class="city-checkbox" value="{{ city }}" {{ 'checked' if searched_city and city in searched_city.split(',') }} onchange="updateCitySelection()">
+                    <span>{{ city }}</span>
+                </label>
+                {% endfor %}
+                {% if not city_list %}
+                <div class="city-option empty-option">Belum ada kota</div>
+                {% endif %}
+                <div class="city-dropdown-actions">
+                    <button type="button" class="city-apply-btn" onclick="applyCityFilter()">Terapkan</button>
+                </div>
+            </div>
+        </div>
+        <!-- Pace -->
+        <div class="filter-selector-wrapper">
+            <input type="hidden" id="paceHidden" name="pace" value="{{ current_pace }}">
+            <input type="text" id="paceInput"
+                   class="search-input filter-input"
+                   placeholder="Semua pace"
+                   value="{{ pace_display.get(current_pace, 'Semua pace') if current_pace else 'Semua pace' }}"
+                   autocomplete="off" readonly>
+            <div class="city-dropdown" id="paceDropdown">
+                <div class="city-option" data-value="">Semua pace</div>
+                {% for p in pace_options %}
+                <div class="city-option" data-value="{{ p }}">{{ pace_display.get(p, p) }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        <button type="submit" class="search-btn" title="Cari">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97A17" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </button>
+    </div>
 </form>
 
 {% if events.total == 0 and searched_city %}
-<!-- No events found in searched city — show fallback -->
 <div class="text-center py-4">
     <p class="text-warning fw-bold mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Belum ada Event di kota {{ searched_city }} ini.</p>
 </div>
@@ -45,9 +87,7 @@
     </div>
     {% endfor %}
 </div>
-
 {% else %}
-<!-- Normal event listing -->
 <div class="row g-3">
     {% for e in events.items %}
     <div class="col-6 col-md-3">
@@ -78,6 +118,146 @@
     </div>
     {% else %}<div class="col-12 text-center py-5 text-secondary"><i class="bi bi-calendar-event display-3"></i><p>Belum ada event.</p></div>{% endfor %}
 </div>
-{% if events.pages > 1 %}<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">{% for p in range(1, events.pages+1) %}<li class="page-item {{ 'active' if p==events.page }}"><a class="page-link" href="?page={{ p }}&type={{ request.args.get('type','') }}&pace={{ request.args.get('pace','') }}&location={{ request.args.get('location','') }}">{{ p }}</a></li>{% endfor %}</ul></nav>{% endif %}
+{% if events.pages > 1 %}<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">{% for p in range(1, events.pages+1) %}<li class="page-item {{ 'active' if p==events.page }}"><a class="page-link" href="?page={{ p }}&pace={{ current_pace }}&locations={{ searched_city }}">{{ p }}</a></li>{% endfor %}</ul></nav>{% endif %}
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<style>
+.search-bar { max-width: 400px; }
+.search-bar-inner {
+    display: flex; align-items: center; gap: 0;
+    background: #fff; border: 2px solid #d1d5db;
+    border-radius: 12px; overflow: visible;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.search-input {
+    background: transparent; border: none; color: #111;
+    padding: 12px 16px; font-size: 0.9rem; outline: none;
+    min-width: 0;
+}
+.search-input::placeholder { color: rgba(0,0,0,0.4); }
+
+.city-selector-wrapper { position: relative; flex-shrink: 0; }
+.city-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 160px; flex: none;
+    cursor: pointer;
+}
+.city-checkbox-dropdown { min-width: 200px; }
+.city-checkbox-option {
+    display: flex !important; align-items: center; gap: 8px;
+    cursor: pointer; white-space: nowrap;
+}
+.city-checkbox-option input[type="checkbox"] {
+    accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0;
+}
+.city-checkbox-option:hover { background: #f3f4f6; }
+.city-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.city-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer; transition: background 0.15s;
+}
+.city-apply-btn:hover { background: #e06d10; }
+
+.filter-selector-wrapper { position: relative; flex-shrink: 0; }
+.filter-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 170px; flex: none;
+    cursor: pointer;
+}
+
+.city-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; min-width: 100%;
+    background: #fff; border: 1px solid #d1d5db;
+    border-radius: 8px; max-height: 240px; overflow-y: auto;
+    z-index: 100; margin-top: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+.city-dropdown.show { display: block; }
+.city-option {
+    padding: 8px 14px; cursor: pointer; color: #333;
+    font-size: 0.82rem; transition: background 0.1s;
+}
+.city-option:hover { background: #f3f4f6; color: #111; }
+.empty-option { color: #999; cursor: default; pointer-events: none; }
+.search-btn {
+    background: transparent; border: none; color: #F97A17;
+    padding: 10px 16px; cursor: pointer; display: flex; align-items: center;
+    transition: color 0.15s; flex-shrink: 0;
+}
+.search-btn:hover { color: #e06d10; }
+@media (max-width: 575px) {
+    .city-input { width: 90px; }
+    .filter-input { width: 120px; }
+    .search-input { padding: 9px 10px; font-size: 0.78rem; }
+    .search-btn { padding: 9px 12px; }
+}
+</style>
+
+<script>
+// ── City multi-select ──
+(function() {
+    const input = document.getElementById('cityInput');
+    const hidden = document.getElementById('cityHidden');
+    const dropdown = document.getElementById('cityDropdown');
+    const form = document.getElementById('searchForm');
+    const checkboxes = dropdown.querySelectorAll('.city-checkbox');
+    input.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+    input.addEventListener('focus', (e) => { e.preventDefault(); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.city-selector-wrapper')) dropdown.classList.remove('show'); });
+    form.addEventListener('submit', () => { const v = hidden.value.split(',').map(s => s.trim()).filter(s => s).join(','); hidden.value = v; });
+    if (!hidden.value) {
+        const saved = localStorage.getItem('gowesan_event_city_filter');
+        if (saved) {
+            hidden.value = saved;
+            input.value = saved.split(',').length > 1 ? saved.replace(/,/g, ', ') : saved;
+            const savedCities = saved.split(',');
+            checkboxes.forEach(cb => { if (savedCities.includes(cb.value)) cb.checked = true; });
+            form.submit();
+        }
+    }
+})();
+function updateCitySelection() {
+    const dd = document.getElementById('cityDropdown');
+    const hidden = document.getElementById('cityHidden');
+    const input = document.getElementById('cityInput');
+    const checked = dd.querySelectorAll('.city-checkbox:checked');
+    const vals = Array.from(checked).map(cb => cb.value);
+    hidden.value = vals.join(',');
+    input.value = vals.length > 1 ? vals.join(', ') : (vals[0] || '');
+}
+function applyCityFilter() {
+    const dd = document.getElementById('cityDropdown');
+    const hidden = document.getElementById('cityHidden');
+    const form = document.getElementById('searchForm');
+    dd.classList.remove('show');
+    const sel = hidden.value;
+    if (sel) { localStorage.setItem('gowesan_event_city_filter', sel); }
+    else { localStorage.removeItem('gowesan_event_city_filter'); }
+    form.submit();
+}
+
+// ── Pace dropdown ──
+(function() {
+    const input = document.getElementById('paceInput');
+    const hidden = document.getElementById('paceHidden');
+    const dropdown = document.getElementById('paceDropdown');
+    input.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+    input.addEventListener('focus', (e) => { e.preventDefault(); });
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#paceDropdown') && !e.target.closest('#paceInput')) dropdown.classList.remove('show');
+    });
+    dropdown.addEventListener('click', (e) => {
+        const opt = e.target.closest('.city-option');
+        if (!opt || opt.classList.contains('empty-option')) return;
+        hidden.value = opt.dataset.value;
+        input.value = opt.textContent.trim();
+        dropdown.classList.remove('show');
+        document.getElementById('searchForm').submit();
+    });
+})();
+</script>
 {% endblock %}

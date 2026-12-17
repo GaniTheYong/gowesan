@@ -13,7 +13,7 @@ class Listing(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     price = db.Column(db.Numeric(12, 0), nullable=True)
-    category = db.Column(db.String(50), nullable=False, default="Lainnya")
+    category = db.Column(db.String(50), nullable=False, default="Angkutan")
     condition = db.Column(db.String(20), nullable=False, default="Bekas")
     location = db.Column(db.String(100), nullable=True)
     online_store_url = db.Column(db.String(500), nullable=True)
@@ -38,7 +38,6 @@ class Listing(db.Model):
     owner = db.relationship("User", back_populates="listings")
     photos = db.relationship("ListingPhoto", back_populates="listing", cascade="all, delete-orphan",
                              order_by="ListingPhoto.is_primary.desc(), ListingPhoto.sort_order")
-    videos = db.relationship("ListingVideo", back_populates="listing", cascade="all, delete-orphan")
     likes = db.relationship("ListingLike", back_populates="listing", cascade="all, delete-orphan")
     reports = db.relationship("ListingReport", back_populates="listing", cascade="all, delete-orphan")
     seller_ratings = db.relationship("SellerRating", back_populates="listing", cascade="all, delete-orphan")
@@ -95,7 +94,6 @@ class Listing(db.Model):
             "is_featured": self.is_featured,
             "primary_photo": self.primary_photo,
             "photos": [p.photo_url for p in self.photos],
-            "videos": [v.video_url for v in self.videos],
             "like_count": self.like_count,
             "dislike_count": self.dislike_count,
             "avg_rating": self.avg_rating,
@@ -123,16 +121,6 @@ class ListingPhoto(db.Model):
     is_primary = db.Column(db.Boolean, default=False)
 
     listing = db.relationship("Listing", back_populates="photos")
-
-
-class ListingVideo(db.Model):
-    __tablename__ = "listing_videos"
-
-    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    listing_id = db.Column(db.String(36), db.ForeignKey("listings.id"), nullable=False)
-    video_url = db.Column(db.String(500), nullable=False)
-
-    listing = db.relationship("Listing", back_populates="videos")
 
 
 class ListingLike(db.Model):

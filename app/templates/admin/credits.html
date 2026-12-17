@@ -10,20 +10,42 @@
 </div>
 
 <!-- Referral & Credit Settings -->
-<div class="card bg-dark border-secondary mb-4 text-light">
-    <div class="card-header border-secondary">
+<div class="card mb-4" style="border:1px solid #F97A17;">
+    <div class="card-header" style="background:#F97A17;border-bottom:1px solid rgba(255,255,255,0.3);">
         <h6 class="mb-0 text-light"><i class="bi bi-people-fill me-2"></i>Credit Member Baru &amp; Referral</h6>
     </div>
-    <div class="card-body">
-        <div class="mb-3">
-            <label class="form-label small fw-medium text-light">Credit Member Baru</label>
-            <input type="number" id="newMemberCredit" class="form-control bg-dark text-light border-secondary" value="{{ new_member_credit }}" min="0" placeholder="75" style="max-width:220px">
-            <div class="form-text small text-secondary">Credit yang diberikan saat user pertama kali daftar.</div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label small fw-medium text-light">Bonus Referral</label>
-            <input type="number" id="referralBonus" class="form-control bg-dark text-light border-secondary" value="{{ referral_bonus }}" min="0" placeholder="0" style="max-width:220px">
-            <div class="form-text small text-secondary">Credit untuk pengundang saat temannya daftar via link referral.</div>
+    <div class="card-body" style="background:#fff;">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Credit Member Baru</label>
+                <input type="number" id="newMemberCredit" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ new_member_credit }}" min="0" placeholder="75">
+                <div class="form-text small text-secondary">Credit saat user pertama daftar.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Bonus Referral</label>
+                <input type="number" id="referralBonus" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ referral_bonus }}" min="0" placeholder="0">
+                <div class="form-text small text-secondary">Credit untuk pengundang saat temannya daftar via referral.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Credit per Artikel Published</label>
+                <input type="number" id="articlePublishCredit" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ article_publish_credit }}" min="0" placeholder="10">
+                <div class="form-text small text-secondary">Credit ke penulis saat artikelnya published.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Credit per Spot Bagus Published</label>
+                <input type="number" id="placePublishCredit" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ place_publish_credit }}" min="0" placeholder="12">
+                <div class="form-text small text-secondary">Credit saat user menambah Spot Bagus published.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Credit per Event Published</label>
+                <input type="number" id="eventPublishCredit" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ event_publish_credit }}" min="0" placeholder="40">
+                <div class="form-text small text-secondary">Credit saat user membuat Event published.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label small fw-medium">Credit per Komunitas Published</label>
+                <input type="number" id="communityPublishCredit" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" value="{{ community_publish_credit }}" min="0" placeholder="40">
+                <div class="form-text small text-secondary">Credit saat user membuat Komunitas published.</div>
+            </div>
         </div>
         <div>
             <button class="btn btn-warning text-dark fw-medium" onclick="saveReferralSettings()" id="saveSettingsBtn">
@@ -40,14 +62,14 @@
     <button class="btn btn-success" onclick="showAddForm()"><i class="bi bi-plus-lg me-1"></i>Tambah Paket</button>
 </div>
 
-<div class="card bg-dark border-secondary mb-4">
-    <div class="card-header border-secondary">
-        <h6 class="mb-0"><i class="bi bi-box-seam me-2"></i>Daftar Paket Credit</h6>
+<div class="card mb-4" style="border:1px solid #F97A17;">
+    <div class="card-header" style="background:#F97A17;border-bottom:1px solid rgba(255,255,255,0.3);">
+        <h6 class="mb-0 text-light"><i class="bi bi-box-seam me-2"></i>Daftar Paket Credit</h6>
     </div>
-    <div class="card-body p-0">
+    <div class="card-body p-0" style="background:#fff;">
         {% if packages %}
         <div class="table-responsive">
-            <table class="table table-dark table-hover mb-0" id="packagesTable">
+            <table class="table table-hover mb-0" id="packagesTable">
                 <thead>
                     <tr>
                         <th>Nama</th>
@@ -67,7 +89,7 @@
                             <span class="badge bg-{{ 'success' if p.is_active else 'secondary' }}">{{ 'Aktif' if p.is_active else 'Nonaktif' }}</span>
                         </td>
                         <td>
-                            <button class="btn btn-sm btn-outline-light" onclick="editPackage('{{ p.id }}', '{{ p.name }}', {{ p.days }}, {{ int(p.price) }}, {{ p.sort_order }}, {{ 'true' if p.is_active else 'false' }})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-dark" onclick="editPackage('{{ p.id }}', '{{ p.name }}', {{ p.days }}, {{ int(p.price) }}, {{ p.sort_order }}, {{ 'true' if p.is_active else 'false' }})"><i class="bi bi-pencil"></i></button>
                             <button class="btn btn-sm btn-outline-danger" onclick="deletePackage('{{ p.id }}')"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>
@@ -136,7 +158,11 @@ function saveReferralSettings() {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
             new_member_credit: parseInt(document.getElementById('newMemberCredit').value) || 0,
-            referral_bonus: parseInt(document.getElementById('referralBonus').value) || 0
+            referral_bonus: parseInt(document.getElementById('referralBonus').value) || 0,
+            article_publish_credit: parseInt(document.getElementById('articlePublishCredit').value) || 0,
+            place_publish_credit: parseInt(document.getElementById('placePublishCredit').value) || 0,
+            event_publish_credit: parseInt(document.getElementById('eventPublishCredit').value) || 0,
+            community_publish_credit: parseInt(document.getElementById('communityPublishCredit').value) || 0
         })
     })
     .then(r => r.json())

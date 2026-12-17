@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Traffic Stats — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0" style="color:#000;"><i class="bi bi-graph-up me-2" style="color:#000;"></i>Traffic Stats</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-gowesan"><i class="bi bi-arrow-left me-1"></i>Admin Dashboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card p-3 h-100" style="border:1px solid #F97A17;">
+            <div class="small text-secondary">Online Saat Ini</div>
+            <div class="fs-3 fw-bold" style="color:#000;">{{ current_online }}</div>
+            <div class="small text-secondary">pengunjung (15 mnt)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 h-100" style="border:1px solid #F97A17;">
+            <div class="small text-secondary">Hari Ini</div>
+            <div class="fs-3 fw-bold" style="color:#000;">{{ today_views }}</div>
+            <div class="small text-secondary">{{ today_unique }} pengunjung unik</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 h-100" style="border:1px solid #F97A17;">
+            <div class="small text-secondary">Kemarin</div>
+            <div class="fs-3 fw-bold" style="color:#000;">{{ yesterday_views }}</div>
+            <div class="small text-secondary">{{ yesterday_unique }} pengunjung unik</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 h-100" style="border:1px solid #F97A17;">
+            <div class="small text-secondary">Bulan Ini</div>
+            <div class="fs-3 fw-bold" style="color:#000;">{{ monthly_views }}</div>
+            <div class="small text-secondary">{{ monthly_unique }} pengunjung unik</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold" style="background:#F97A17;color:#fff;">Halaman Terpopuler Hari Ini</div>
+            <div class="card-body p-2">
+                {% if top_pages %}
+                <table class="table table-sm mb-0 small">
+                    <thead><tr><th>Halaman</th><th class="text-end">Views</th></tr></thead>
+                    <tbody>
+                    {% for page, count in top_pages %}
+                        <tr><td><code>{{ page }}</code></td><td class="text-end fw-bold">{{ count }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-3 text-secondary"><i class="bi bi-bar-chart me-1"></i>Belum ada data hari ini</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold" style="background:#F97A17;color:#fff;">Bot / Crawler Teratas</div>
+            <div class="card-body p-2">
+                {% if top_bots %}
+                <table class="table table-sm mb-0 small">
+                    <thead><tr><th>Bot</th><th class="text-end">Request</th></tr></thead>
+                    <tbody>
+                    {% for bot, count in top_bots %}
+                        <tr><td>{{ bot }}</td><td class="text-end">{{ count }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-3 text-secondary"><i class="bi bi-robot me-1"></i>Belum terdeteksi</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header fw-bold" style="background:#F97A17;color:#fff;">Info Platform</div>
+    <div class="card-body">
+        <div class="row g-2 small">
+            <div class="col-6 col-md-3"><span class="text-secondary">Total User:</span> <strong>{{ total_users }}</strong></div>
+            <div class="col-6 col-md-3"><span class="text-secondary">Total Listing:</span> <strong>{{ total_listings }}</strong></div>
+            <div class="col-6 col-md-3"><span class="text-secondary">Sumber Data:</span> <strong>Nginx Access Log</strong></div>
+            <div class="col-6 col-md-3"><span class="text-secondary">Update:</span> <strong>Real-time</strong></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -2,43 +2,74 @@
 {% block title %}Tempat Bagus - Ramah Pesepeda{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Tempat Bagus - Ramah Pesepeda</h4>
-    <div class="d-flex gap-2">
-        <div class="btn-group btn-group-sm" role="group">
-            <button type="button" class="btn btn-outline-dark active" id="view-grid" onclick="setView('grid')">
-                <i class="bi bi-grid-3x3-gap"></i>
-            </button>
-            <button type="button" class="btn btn-outline-dark" id="view-list" onclick="setView('list')">
-                <i class="bi bi-list-ul"></i>
-            </button>
-            <button type="button" class="btn btn-outline-dark" id="view-map" onclick="setView('map')">
-                <i class="bi bi-map"></i>
-            </button>
-        </div>
-        <a href="{{ url_for('place.create_place') }}" class="btn btn-dark btn-sm">
-            <i class="bi bi-plus-lg me-1"></i>Tambah Tempat
-        </a>
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h4 class="fw-bold mb-0" style="color:#F97A17;">Tempat Bagus - Ramah Pesepeda</h4>
+    <a href="{{ url_for('auth.dashboard', tab='places', open='form') if current_user.is_authenticated else url_for('auth.login') }}" class="btn btn-outline-warning btn-sm fw-semibold" style="border-color:#F97A17;color:#F97A17;white-space:nowrap;">+ Spot Bagus</a>
+</div>
+<p class="mb-3 small-text-mobile"><i class="bi bi-exclamation-triangle me-1 text-warning"></i>Tempat Singgah: Warung, cafe, bengkel, dan spot cycling favorit pesepeda.</p>
+
+<div class="d-flex justify-content-end mb-2">
+    <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-outline-dark active" id="view-grid" onclick="setView('grid')">
+            <i class="bi bi-grid-3x3-gap"></i>
+        </button>
+        <button type="button" class="btn btn-outline-dark" id="view-list" onclick="setView('list')">
+            <i class="bi bi-list-ul"></i>
+        </button>
+        <button type="button" class="btn btn-outline-dark" id="view-map" onclick="setView('map')">
+            <i class="bi bi-map"></i>
+        </button>
     </div>
 </div>
 
-<p class="mb-3"><i class="bi bi-exclamation-triangle me-1 text-warning"></i>Tempat nongkrong, cafe, bengkel, dan spot cycling favorit pesepeda.</p>
-
-<!-- Filters -->
-<form method="GET" action="{{ url_for('place.list_places') }}" class="row g-2 mb-4">
-    <div class="col-md-4">
-        <input type="text" name="location" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ request.args.get('location', '') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
-    </div>
-    <div class="col-md-4">
-        <select name="category" class="form-select form-select-sm">
-            <option value="">Semua Kategori</option>
-            {% for c in categories %}
-            <option value="{{ c }}" {% if request.args.get('category') == c %}selected{% endif %}>{{ c }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-dark btn-sm w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+<!-- Search Bar: Kota → Kategori → Search -->
+<form class="search-bar mb-3" id="searchForm" action="{{ url_for('place.list_places') }}" method="get" novalidate>
+    <div class="search-bar-inner">
+        <!-- Kota (multi-select checkbox) -->
+        <div class="city-selector-wrapper">
+            <input type="hidden" id="cityHidden" name="locations" value="{{ searched_city }}">
+            <input type="text" id="cityInput"
+                   class="search-input city-input"
+                   placeholder="Semua kota"
+                   value="{{ searched_city.replace(',', ', ') if searched_city else '' }}"
+                   autocomplete="off" readonly>
+            <div class="city-dropdown city-checkbox-dropdown" id="cityDropdown">
+                {% for city in city_list %}
+                <label class="city-option city-checkbox-option">
+                    <input type="checkbox" class="city-checkbox" value="{{ city }}" {{ 'checked' if searched_city and city in searched_city.split(',') }} onchange="updateCitySelection()">
+                    <span>{{ city }}</span>
+                </label>
+                {% endfor %}
+                {% if not city_list %}
+                <div class="city-option empty-option">Belum ada kota</div>
+                {% endif %}
+                <div class="city-dropdown-actions">
+                    <button type="button" class="city-apply-btn" onclick="applyCityFilter()">Terapkan</button>
+                </div>
+            </div>
+        </div>
+        <!-- Kategori dropdown -->
+        <div class="category-selector-wrapper">
+            <input type="hidden" id="categoryHidden" name="category" value="{{ current_category }}">
+            <input type="text" id="categoryInput"
+                   class="search-input category-input"
+                   placeholder="Semua kategori"
+                   value="{{ current_category if current_category else 'Semua kategori' }}"
+                   autocomplete="off" readonly>
+            <div class="city-dropdown" id="categoryDropdown">
+                <div class="city-option" data-value="">Semua kategori</div>
+                {% for cat in categories %}
+                <div class="city-option" data-value="{{ cat }}">{{ cat }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        <!-- Search text -->
+        <input type="text" name="q" class="search-input main-search-input" placeholder="Ketik untuk mencari tempat.." value="{{ request.args.get('q', '') }}" autocomplete="off" id="searchQuery">
+        <button type="submit" class="search-btn" title="Cari" id="searchSubmitBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97A17" stroke-width="2.5" stroke-linecap="round" style="pointer-events:none">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </button>
     </div>
 </form>
 
@@ -48,20 +79,17 @@
 </div>
 
 {% if all_places is not none %}
-<!-- Fallback: no results in searched city -->
 <div class="text-center py-4">
     <p class="text-warning fw-bold mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Belum ada yang ngisi Tempat Bagus di kota {{ searched_city }} ini. Silahkan <a href="{{ url_for('auth.login') }}" class="text-primary fw-bold">login</a> untuk membuat Tempat Bagus.</p>
 </div>
 <h5 class="fw-bold mt-4 mb-3">Tempat Bagus yang saat ini ada:</h5>
 
-<!-- Grid View (fallback) -->
 <div id="view-grid-container">
     {% set grouped = all_places|groupby('category') %}
     {% for category, category_places in grouped %}
     <div class="mb-4">
         <h5 class="fw-bold border-bottom pb-2 mb-3 d-flex align-items-center">
-            <span class="badge bg-dark me-2">{{ category }}</span>
-            <small class="text-muted fw-normal">{{ category_places|length }} tempat</small>
+            <span class="badge" style="background:#F97A17;color:#fff;"">{{ category }}</span>
         </h5>
         <div class="row g-3">
             {% for place in category_places %}
@@ -84,11 +112,8 @@
                             <i class="bi bi-geo-alt me-1"></i>{{ place.city or place.address or 'Indonesia' }}
                         </p>
                         <div>
-                            <span class="badge bg-light text-dark small">{{ place.category }}</span>
                             {% if place.avg_rating %}
-                            <span class="small text-warning ms-1">
-                                <i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}
-                            </span>
+                            <span class="small text-warning ms-1"><i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}</span>
                             {% endif %}
                         </div>
                     </div>
@@ -99,14 +124,11 @@
     </div>
     {% endfor %}
 </div>
-
-<!-- List View (fallback) -->
 <div id="view-list-container" style="display:none">
     {% set grouped = all_places|groupby('category') %}
     {% for category, category_places in grouped %}
     <h6 class="fw-bold mt-3 mb-2 px-1 d-flex align-items-center">
-        <span class="badge bg-dark me-2">{{ category }}</span>
-        <small class="text-muted fw-normal">{{ category_places|length }} tempat</small>
+        <span class="badge" style="background:#F97A17;color:#fff;"">{{ category }}</span>
     </h6>
     {% for place in category_places %}
     <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-decoration-none">
@@ -121,7 +143,7 @@
                 {% endif %}
                 <div class="flex-grow-1">
                     <h6 class="mb-0 text-dark">{{ place.title }}</h6>
-                    <small class="text-secondary">{{ place.category }} &middot; {{ place.city or place.address or 'Indonesia' }}</small>
+                    <small class="text-secondary">{{ place.city or place.address or 'Indonesia' }}</small>
                 </div>
                 <i class="bi bi-chevron-right text-secondary"></i>
             </div>
@@ -132,21 +154,18 @@
 </div>
 
 {% else %}
-<!-- Normal listing: grouped by category -->
 <div id="view-grid-container">
     {% set grouped = places.items|groupby('category') %}
     {% if grouped|length == 0 %}
     <div class="text-center py-5 text-secondary">
         <i class="bi bi-geo-alt display-3"></i>
         <p>Belum ada tempat.</p>
-        <a href="{{ url_for('place.create_place') }}" class="btn btn-dark btn-sm">Tambah Tempat Pertama</a>
     </div>
     {% else %}
     {% for category, category_places in grouped %}
     <div class="mb-4">
         <h5 class="fw-bold border-bottom pb-2 mb-3 d-flex align-items-center">
-            <span class="badge bg-dark me-2">{{ category }}</span>
-            <small class="text-muted fw-normal">{{ category_places|length }} tempat</small>
+            <span class="badge" style="background:#F97A17;color:#fff;"">{{ category }}</span>
         </h5>
         <div class="row g-3">
             {% for place in category_places %}
@@ -169,11 +188,8 @@
                             <i class="bi bi-geo-alt me-1"></i>{{ place.city or place.address or place.province or 'Indonesia' }}
                         </p>
                         <div>
-                            <span class="badge bg-light text-dark small">{{ place.category }}</span>
                             {% if place.avg_rating %}
-                            <span class="small text-warning ms-1">
-                                <i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}
-                            </span>
+                            <span class="small text-warning ms-1"><i class="bi bi-star-fill"></i> {{ "%.1f"|format(place.avg_rating) }}</span>
                             {% endif %}
                         </div>
                     </div>
@@ -185,14 +201,11 @@
     {% endfor %}
     {% endif %}
 </div>
-
-<!-- List View: grouped by category -->
 <div id="view-list-container" style="display:none">
     {% set grouped = places.items|groupby('category') %}
     {% for category, category_places in grouped %}
     <h6 class="fw-bold mt-3 mb-2 px-1 d-flex align-items-center">
-        <span class="badge bg-dark me-2">{{ category }}</span>
-        <small class="text-muted fw-normal">{{ category_places|length }} tempat</small>
+        <span class="badge" style="background:#F97A17;color:#fff;"">{{ category }}</span>
     </h6>
     {% for place in category_places %}
     <a href="{{ url_for('place.detail_place', place_id=place.id) }}" class="text-decoration-none">
@@ -222,23 +235,206 @@
     {% endfor %}
 </div>
 
+{% if places.pages > 1 %}
+<nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">
+{% for p in range(1, places.pages+1) %}
+<li class="page-item {{ 'active' if p==places.page }}">
+    <a class="page-link" href="?page={{ p }}&category={{ current_category }}&q={{ request.args.get('q', '') }}&locations={{ searched_city }}">{{ p }}</a>
+</li>
+{% endfor %}
+</ul></nav>
+{% endif %}
 {% endif %}
 {% endblock %}
 
 {% block extra_js %}
+<style>
+/* Search bar */
+.search-bar { max-width: 720px; }
+.search-bar-inner {
+    display: flex; align-items: center; gap: 0;
+    background: #fff; border: 2px solid #d1d5db;
+    border-radius: 12px; overflow: visible;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.search-input {
+    background: transparent; border: none; color: #111;
+    padding: 12px 16px; font-size: 0.9rem; outline: none;
+    min-width: 0;
+}
+.main-search-input { flex: 1; }
+.search-input::placeholder { color: rgba(0,0,0,0.4); }
+
+/* City selector */
+.city-selector-wrapper { position: relative; flex-shrink: 0; }
+.city-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 160px; flex: none;
+    cursor: pointer;
+}
+.city-checkbox-dropdown { min-width: 200px; }
+.city-checkbox-option {
+    display: flex !important; align-items: center; gap: 8px;
+    cursor: pointer; white-space: nowrap;
+}
+.city-checkbox-option input[type="checkbox"] {
+    accent-color: #F97A17; width: 16px; height: 16px; margin: 0; flex-shrink: 0;
+}
+.city-checkbox-option:hover { background: #f3f4f6; }
+.city-dropdown-actions {
+    padding: 8px 10px; border-top: 1px solid #e5e7eb;
+    display: flex; gap: 6px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+}
+.city-apply-btn {
+    background: #F97A17; color: #fff; border: none;
+    border-radius: 6px; padding: 6px 18px; font-size: 0.82rem;
+    font-weight: 500; cursor: pointer; transition: background 0.15s;
+}
+.city-apply-btn:hover { background: #e06d10; }
+
+/* Category selector */
+.category-selector-wrapper { position: relative; flex-shrink: 0; }
+.category-input {
+    border-left: 1px solid rgba(0,0,0,0.15); width: 170px; flex: none;
+    cursor: pointer;
+}
+
+/* Shared dropdown */
+.city-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; min-width: 100%;
+    background: #fff; border: 1px solid #d1d5db;
+    border-radius: 8px; max-height: 240px; overflow-y: auto;
+    z-index: 100; margin-top: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+.city-dropdown.show { display: block; }
+.city-option {
+    padding: 8px 14px; cursor: pointer; color: #333;
+    font-size: 0.82rem; transition: background 0.1s;
+}
+.city-option:hover { background: #f3f4f6; color: #111; }
+.empty-option { color: #999; cursor: default; pointer-events: none; }
+.search-btn {
+    background: transparent; border: none; color: #F97A17;
+    padding: 10px 16px; cursor: pointer; display: flex; align-items: center;
+    transition: color 0.15s; flex-shrink: 0;
+}
+.search-btn:hover { color: #e06d10; }
+@media (max-width: 575px) {
+    .city-input { width: 100px; }
+    .category-input { width: 120px; }
+    .search-input { padding: 9px 10px; font-size: 0.78rem; }
+    .search-btn { padding: 9px 12px; }
+}
+</style>
+
 <script>
 function setView(view) {
     document.getElementById('view-grid-container').style.display = view === 'grid' ? '' : 'none';
     document.getElementById('view-list-container').style.display = view === 'list' ? '' : 'none';
     document.getElementById('view-map-container').style.display = view === 'map' ? '' : 'none';
-
     document.getElementById('view-grid').classList.toggle('active', view === 'grid');
     document.getElementById('view-list').classList.toggle('active', view === 'list');
     document.getElementById('view-map').classList.toggle('active', view === 'map');
-
-    if (view === 'map' && window.gowesanMap) {
-        window.gowesanMap.invalidateSize();
-    }
+    if (view === 'map' && window.gowesanMap) { window.gowesanMap.invalidateSize(); }
 }
+
+// ── City multi-select ──
+(function() {
+    const input = document.getElementById('cityInput');
+    const hidden = document.getElementById('cityHidden');
+    const dropdown = document.getElementById('cityDropdown');
+    const form = document.getElementById('searchForm');
+    const checkboxes = dropdown.querySelectorAll('.city-checkbox');
+
+    input.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('show');
+    });
+    input.addEventListener('focus', (e) => { e.preventDefault(); });
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.city-selector-wrapper')) dropdown.classList.remove('show');
+    });
+    form.addEventListener('submit', () => {
+        const v = hidden.value.split(',').map(s => s.trim()).filter(s => s).join(',');
+        hidden.value = v;
+    });
+})();
+
+function updateCitySelection() {
+    const dd = document.getElementById('cityDropdown');
+    const hidden = document.getElementById('cityHidden');
+    const input = document.getElementById('cityInput');
+    const checked = dd.querySelectorAll('.city-checkbox:checked');
+    const vals = Array.from(checked).map(cb => cb.value);
+    hidden.value = vals.join(',');
+    input.value = vals.length > 1 ? vals.join(', ') : (vals[0] || '');
+}
+
+function applyCityFilter() {
+    const dd = document.getElementById('cityDropdown');
+    const hidden = document.getElementById('cityHidden');
+    const form = document.getElementById('searchForm');
+    dd.classList.remove('show');
+    const sel = hidden.value;
+    if (sel) {
+        localStorage.setItem('gowesan_place_city_filter', sel);
+    } else {
+        localStorage.removeItem('gowesan_place_city_filter');
+    }
+    form.submit();
+}
+
+// ── Category dropdown ──
+(function() {
+    const input = document.getElementById('categoryInput');
+    const hidden = document.getElementById('categoryHidden');
+    const dropdown = document.getElementById('categoryDropdown');
+
+    input.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('show');
+    });
+    input.addEventListener('focus', (e) => { e.preventDefault(); });
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.category-selector-wrapper')) dropdown.classList.remove('show');
+    });
+    dropdown.addEventListener('click', (e) => {
+        const opt = e.target.closest('.city-option');
+        if (!opt || opt.classList.contains('empty-option')) return;
+        hidden.value = opt.dataset.value;
+        input.value = opt.textContent.trim();
+        dropdown.classList.remove('show');
+        document.getElementById('searchForm').submit();
+    });
+})();
+
+// ── Search submission (explicit handler) ──
+(function() {
+    var btn = document.getElementById('searchSubmitBtn');
+    var input = document.getElementById('searchQuery');
+    var form = document.getElementById('searchForm');
+    if (!btn || !input || !form) {
+        console.warn('Search form elements missing!', {btn:!!btn, input:!!input, form:!!form});
+        return;
+    }
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            HTMLFormElement.prototype.submit.call(form);
+        }
+    });
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                HTMLFormElement.prototype.submit.call(form);
+            }
+        }
+    });
+})();
 </script>
 {% endblock %}

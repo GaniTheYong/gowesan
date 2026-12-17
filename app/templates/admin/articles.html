@@ -34,21 +34,21 @@
     </a>
 </div>
 
-<div class="card bg-dark border-secondary">
-    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
-        <h6 class="mb-0">
+<div class="card" style="border:1px solid #F97A17;">
+    <div class="card-header" style="background:#F97A17;border-bottom:1px solid rgba(255,255,255,0.3);">
+        <h6 class="mb-0 text-light">
             <i class="bi bi-book me-2"></i>
             {% if status_filter == 'published' %}Artikel Published
             {% elif status_filter == 'draft' %}Artikel Draft / Pending
             {% elif status_filter == 'rejected' %}Artikel Ditolak
             {% else %}Semua Artikel{% endif %}
-            <small class="text-secondary ms-2">— {{ articles.total }} artikel</small>
+            <small class="ms-2">— {{ articles.total }} artikel</small>
         </h6>
     </div>
-    <div class="card-body p-0">
+    <div class="card-body p-0" style="background:#fff;">
         {% if articles.items %}
         <div class="table-responsive">
-            <table class="table table-dark table-hover mb-0">
+            <table class="table table-hover mb-0">
                 <thead>
                     <tr>
                         <th>Judul</th>
@@ -63,7 +63,7 @@
                     {% for a in articles.items %}
                     <tr>
                         <td>
-                            <a href="{{ url_for('article.detail_article', article_id=a.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                            <a href="{{ url_for('article.detail_article', article_id=a.id) }}" target="_blank" class="text-dark text-decoration-none fw-medium small">
                                 {{ a.title }}
                             </a>
                         </td>
@@ -90,6 +90,7 @@
                             {% else %}
                             <small class="text-secondary">—</small>
                             {% endif %}
+                            <button class="btn btn-outline-danger btn-sm py-0 px-1 ms-1" onclick="deleteArticle('{{ a.id }}', '{{ a.title|e }}')" title="Hapus"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>
                     {% endfor %}
@@ -98,28 +99,29 @@
         </div>
 
         {% if articles.pages > 1 %}
-        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+        <div class="d-flex justify-content-center p-3 border-top">
             <nav>
                 <ul class="pagination pagination-sm mb-0">
                     {% if articles.has_prev %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
                            href="{{ url_for('admin.articles', status=status_filter, page=articles.prev_num) }}">←</a>
                     </li>
                     {% endif %}
                     {% for p in articles.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
                         {% if p %}
                         <li class="page-item {{ 'active' if p == articles.page }}">
-                            <a class="page-link {{ 'bg-success border-success' if p == articles.page else 'bg-dark border-secondary text-light' }}"
+                            <a class="page-link {{ 'bg-success border-success' if p == articles.page else '' }}"
+                               style="{{ '' if p == articles.page else 'background:#F97A17;border:1px solid #F97A17;color:#fff;' }}"
                                href="{{ url_for('admin.articles', status=status_filter, page=p) }}">{{ p }}</a>
                         </li>
                         {% else %}
-                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        <li class="page-item disabled"><span class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;">…</span></li>
                         {% endif %}
                     {% endfor %}
                     {% if articles.has_next %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
                            href="{{ url_for('admin.articles', status=status_filter, page=articles.next_num) }}">→</a>
                     </li>
                     {% endif %}
@@ -163,6 +165,15 @@ function rejectArticle(id) {
     })
     .then(r => r.json())
     .then(d => { if (d.success) location.reload(); });
+}
+
+function deleteArticle(id, title) {
+    if (!confirm('Hapus artikel "' + title + '"?\n\nTindakan ini tidak bisa dibatalkan.')) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/admin/articles/' + id + '/delete';
+    document.body.appendChild(form);
+    form.submit();
 }
 </script>
 {% endblock %}

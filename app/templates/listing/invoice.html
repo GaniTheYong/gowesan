@@ -10,8 +10,8 @@
     </div>
 
     <!-- Listing Table -->
-    <div class="card bg-dark border-secondary mb-3">
-        <div class="card-header border-secondary">
+    <div class="card"  class="mb-3" style="background:#F97A17;border:1px solid #F97A17;">
+        <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.3);">
             <h6 class="mb-0">Daftar Listing</h6>
         </div>
         <div class="table-responsive">
@@ -43,7 +43,7 @@
 
     <!-- Total + Random Code -->
     {% set kode_unik = range(100, 999)|random %}
-    <div class="card bg-dark border-secondary mb-3">
+    <div class="card"  class="mb-3" style="background:#F97A17;border:1px solid #F97A17;">
         <div class="card-body">
             <div class="d-flex justify-content-between mb-2">
                 <span>Subtotal Biaya Listing</span>
@@ -62,7 +62,7 @@
     </div>
 
     <!-- Bank Info -->
-    <div class="card bg-dark border-secondary mb-3">
+    <div class="card"  class="mb-3" style="background:#F97A17;border:1px solid #F97A17;">
         <div class="card-body">
             <div class="row g-2 text-center">
                 <div class="col-4">
@@ -88,7 +88,7 @@
     </div>
 
     <!-- Upload Bukti -->
-    <div class="card bg-dark border-secondary mb-3">
+    <div class="card"  class="mb-3" style="background:#F97A17;border:1px solid #F97A17;">
         <div class="card-body">
             <h6 class="mb-2"><i class="bi bi-upload me-2"></i>Upload Bukti Bayar</h6>
             <form method="POST" action="{{ url_for('listing.upload_receipt', batch_id=listings|map(attribute='id')|join(',')) }}" enctype="multipart/form-data">

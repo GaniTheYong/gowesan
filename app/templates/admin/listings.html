@@ -38,34 +38,124 @@
     </a>
 </div>
 
-<!-- Filter Row -->
-<form method="GET" action="{{ url_for('admin.listings') }}" class="row g-2 mb-3">
+<!-- Filter Row — new search bar style -->
+<form method="GET" action="{{ url_for('admin.listings') }}" class="mb-3">
     <input type="hidden" name="status" value="{{ status_filter }}">
-    <div class="col-md-4">
-        <input type="text" name="city" class="form-control form-control-sm autocomplete-kota" placeholder="Semua Kota" value="{{ current_city|default('') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
+    <div class="search-bar mb-2" style="max-width: 100%;">
+        <div class="search-bar-inner">
+            <!-- Kota (multi-select) -->
+            <div class="city-selector-wrapper">
+                <input type="hidden" name="locations" id="listingCityHidden" value="{{ current_locations }}">
+                <input type="text" id="listingCityInput"
+                       class="search-input city-input"
+                       placeholder="Semua Kota"
+                       value="{{ current_locations }}"
+                       autocomplete="off" readonly>
+                <div class="city-dropdown city-checkbox-dropdown" id="listingCityDropdown">
+                    {% for city in city_list %}
+                    <label class="city-option city-checkbox-option">
+                        <input type="checkbox" class="listing-city-checkbox" value="{{ city }}"
+                               {% if city in current_locations.split(',') %}checked{% endif %}
+                               onchange="updateListingCitySelection()">
+                        <span>{{ city }}</span>
+                    </label>
+                    {% endfor %}
+                    {% if not city_list %}
+                    <div class="city-option empty-option">Belum ada kota</div>
+                    {% endif %}
+                    <div class="city-dropdown-actions">
+                        <button type="button" class="city-apply-btn" onclick="this.form.submit()">Terapkan</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Kategori Produk -->
+            <div class="filter-selector-wrapper">
+                <input type="hidden" name="category" id="listingCatHidden" value="{{ current_category }}">
+                <input type="text" id="listingCatInput"
+                       class="search-input filter-input"
+                       placeholder="Semua Kategori"
+                       value="{% if current_category %}{{ current_category }}{% endif %}"
+                       autocomplete="off" readonly>
+                <div class="city-dropdown city-checkbox-dropdown" id="listingCatDropdown" style="min-width:180px;">
+                    {% for cat in categories %}
+                    <label class="city-option city-checkbox-option">
+                        <input type="checkbox" class="listing-cat-checkbox" value="{{ cat }}"
+                               {% if cat == current_category %}checked{% endif %}
+                               onchange="updateListingCatSelection()">
+                        <span>{{ cat }}</span>
+                    </label>
+                    {% endfor %}
+                    <div class="city-dropdown-actions">
+                        <button type="button" class="city-apply-btn" onclick="this.form.submit()">Terapkan</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Bulan -->
+            <select name="month" class="search-input filter-input" onchange="this.form.submit()" style="border-left:1px solid rgba(0,0,0,0.15);cursor:pointer;">
+                <option value="">Semua Bulan</option>
+                {% for val, label in months_list %}
+                <option value="{{ val }}" {{ 'selected' if current_month == val }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="search-btn" title="Filter">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97A17" stroke-width="2.5" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+            </button>
+            {% if current_locations or current_category or current_month %}
+            <a href="{{ url_for('admin.listings', status=status_filter) }}" class="btn btn-sm btn-outline-secondary ms-1" style="white-space:nowrap;margin:0 8px;">
+                <i class="bi bi-x-circle me-1"></i>Reset
+            </a>
+            {% endif %}
+        </div>
     </div>
-    <div class="col-md-3">
-        <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
-            <option value="">Semua Bulan</option>
-            {% for val, label in months_list %}
-            <option value="{{ val }}" {{ 'selected' if current_month == val }}>{{ label }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-sm btn-outline-info w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
-    </div>
-    {% if current_city or current_month %}
-    <div class="col-md-2">
-        <a href="{{ url_for('admin.listings', status=status_filter) }}" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-x-circle me-1"></i>Hapus</a>
-    </div>
-    {% endif %}
 </form>
 
-<div class="card bg-dark border-secondary">
-    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+<script>
+// City multi-select for listings
+function updateListingCitySelection() {
+    var dd = document.getElementById('listingCityDropdown');
+    var hidden = document.getElementById('listingCityHidden');
+    var input = document.getElementById('listingCityInput');
+    var checked = dd.querySelectorAll('.listing-city-checkbox:checked');
+    var vals = [];
+    checked.forEach(function(cb) { vals.push(cb.value); });
+    hidden.value = vals.join(',');
+    input.value = vals.length > 0 ? vals.join(', ') : '';
+}
+function updateListingCatSelection() {
+    var dd = document.getElementById('listingCatDropdown');
+    var hidden = document.getElementById('listingCatHidden');
+    var input = document.getElementById('listingCatInput');
+    var checked = dd.querySelectorAll('.listing-cat-checkbox:checked');
+    var vals = [];
+    checked.forEach(function(cb) { vals.push(cb.value); });
+    hidden.value = vals.join(',');
+    input.value = vals.length > 0 ? vals.join(', ') : '';
+}
+// Toggle dropdowns
+document.addEventListener('DOMContentLoaded', function() {
+    ['listingCityInput','listingCityDropdown','listingCatInput','listingCatDropdown'].forEach(function(id) {
+        var el = document.getElementById(id); if (!el) return;
+        if (id.endsWith('Input')) {
+            el.addEventListener('click', function(e) { e.stopPropagation(); document.getElementById(id.replace('Input','Dropdown')).classList.toggle('show'); });
+            el.addEventListener('focus', function(e) { e.preventDefault(); });
+        }
+    });
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.city-selector-wrapper') && !e.target.closest('.filter-selector-wrapper')) {
+            var dd1 = document.getElementById('listingCityDropdown'); if (dd1) dd1.classList.remove('show');
+            var dd2 = document.getElementById('listingCatDropdown'); if (dd2) dd2.classList.remove('show');
+        }
+    });
+});
+</script>
+
+<div class="card border-secondary">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background:#F97A17;color:#fff;">
         <div class="d-flex align-items-center gap-3">
-            <h6 class="mb-0">
+            <h6 class="mb-0" style="color:#fff;">
+                <i class="bi bi-shop me-2"></i>
                 <i class="bi bi-shop me-2"></i>
                 {% if status_filter == 'published' %}Listing Published
                 {% elif status_filter == 'pending' %}Listing Pending
@@ -87,7 +177,7 @@
     <div class="card-body p-0">
         {% if listings.items %}
         <div class="table-responsive">
-            <table class="table table-dark table-hover mb-0">
+            <table class="table table-hover mb-0">
                 <thead>
                     <tr>
                         {% if status_filter in ('pending', 'all') %}
@@ -113,7 +203,7 @@
                         </td>
                         {% endif %}
                         <td>
-                            <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                            <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" target="_blank" class="text-dark text-decoration-none fw-medium small">
                                 {{ l.title }}
                             </a>
                         </td>
@@ -145,6 +235,7 @@
                             {% else %}
                             <small class="text-secondary">—</small>
                             {% endif %}
+                            <button class="btn btn-outline-danger btn-sm py-0 px-1 ms-1" onclick="deleteListing('{{ l.id }}', '{{ l.title|e }}')" title="Hapus"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>
                     {% endfor %}
@@ -153,29 +244,29 @@
         </div>
 
         {% if listings.pages > 1 %}
-        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+        <div class="d-flex justify-content-center p-3 border-top border-light">
             <nav>
                 <ul class="pagination pagination-sm mb-0">
                     {% if listings.has_prev %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
-                           href="{{ url_for('admin.listings', status=status_filter, page=listings.prev_num) }}">←</a>
+                        <a class="page-link"
+                           href="{{ url_for('admin.listings', status=status_filter, page=listings.prev_num, locations=current_locations, category=current_category, month=current_month) }}">←</a>
                     </li>
                     {% endif %}
                     {% for p in listings.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
                         {% if p %}
                         <li class="page-item {{ 'active' if p == listings.page }}">
-                            <a class="page-link {{ 'bg-success border-success' if p == listings.page else 'bg-dark border-secondary text-light' }}"
-                               href="{{ url_for('admin.listings', status=status_filter, page=p) }}">{{ p }}</a>
+                            <a class="page-link {{ 'bg-success border-success' if p == listings.page }}"
+                               href="{{ url_for('admin.listings', status=status_filter, page=p, locations=current_locations, category=current_category, month=current_month) }}">{{ p }}</a>
                         </li>
                         {% else %}
-                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
                         {% endif %}
                     {% endfor %}
                     {% if listings.has_next %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
-                           href="{{ url_for('admin.listings', status=status_filter, page=listings.next_num) }}">→</a>
+                        <a class="page-link"
+                           href="{{ url_for('admin.listings', status=status_filter, page=listings.next_num, locations=current_locations, category=current_category, month=current_month) }}">→</a>
                     </li>
                     {% endif %}
                 </ul>
@@ -211,6 +302,15 @@ function rejectListing(id) {
     fetch('/listings/api/admin/listings/' + id + '/reject', {method:'PUT'})
         .then(r => r.json())
         .then(d => { if (d.success) location.reload(); });
+}
+
+function deleteListing(id, title) {
+    if (!confirm('Hapus listing "' + title + '"?\\n\\nTindakan ini tidak bisa dibatalkan.')) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/admin/listings/' + id + '/delete';
+    document.body.appendChild(form);
+    form.submit();
 }
 
 // Batch select & approve

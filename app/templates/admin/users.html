@@ -1,153 +1,168 @@
 {% extends "base.html" %}
 {% block title %}Kelola User — Admin{% endblock %}
 
+{% block extra_head %}
+<style>
+.user-table { white-space: nowrap; }
+.user-table th { position: sticky; top: 0; background: #F97A17; color: #fff; z-index: 2; font-size: 0.75rem; padding: 6px 8px; border-color: rgba(255,255,255,0.2); }
+.user-table td { vertical-align: middle; padding: 4px 8px; font-size: 0.75rem; }
+.user-table .btn-xs { font-size: 0.65rem; padding: 1px 5px; line-height: 1.3; }
+.user-table .badge-xs { font-size: 0.6rem; padding: 1px 5px; }
+.filter-section { background: #fff8f0; border-bottom: 1px solid #F97A17; padding: 8px 12px; }
+.filter-section .form-label { font-size: 0.7rem; margin-bottom: 2px; }
+.filter-section .form-control-sm { font-size: 0.75rem; padding: 3px 8px; }
+.filter-section .form-check-label { font-size: 0.7rem; }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0"><i class="bi bi-people me-2 text-info"></i>Kelola User</h1>
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm">
-        <i class="bi bi-arrow-left me-1"></i>Dashboard
-    </a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0" style="color:#F97A17;"><i class="bi bi-people me-2"></i>Kelola User <small class="text-secondary">({{ users.total }})</small></h5>
+    <div class="d-flex gap-2">
+        <form method="GET" action="{{ url_for('admin.users') }}" class="d-flex gap-1">
+            <input type="text" name="q" class="form-control form-control-sm" style="width:180px;font-size:0.75rem;" placeholder="Cari nama, username, email..." value="{{ search|default('') }}">
+            <button type="submit" class="btn btn-sm btn-outline-info py-0 px-2"><i class="bi bi-search"></i></button>
+            {% if search or current_city or checked_bike_types %}
+            <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </form>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm py-0">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
 </div>
 
-<div class="card bg-dark border-secondary">
-    <div class="card-header border-secondary">
-        <div class="row align-items-center g-2">
-            <div class="col-md-6">
-                <h6 class="mb-0">Daftar User ({{ users.total }})</h6>
-            </div>
-            <div class="col-md-6">
-                <form method="GET" action="{{ url_for('admin.users') }}" class="d-flex gap-2 justify-content-md-end">
-                    <input type="text" name="q" class="form-control form-control-sm bg-dark text-white border-secondary" style="max-width:280px" placeholder="Cari nama, username, email..." value="{{ search|default('') }}">
-                    <button type="submit" class="btn btn-sm btn-outline-info"><i class="bi bi-search"></i></button>
-                    {% if search or current_city or checked_bike_types %}
-                    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
-                    {% endif %}
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Filter Row -->
-    <div class="card-body border-secondary border-bottom">
+<div class="card" style="border:1px solid #F97A17;">
+    <!-- Filter Section -->
+    <div class="filter-section">
         <form method="GET" action="{{ url_for('admin.users') }}" id="filterForm">
             {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label small text-secondary mb-1">Kota</label>
-                    <input type="text" name="city" class="form-control form-control-sm bg-dark text-white border-secondary autocomplete-kota" placeholder="Semua Kota" value="{{ current_city|default('') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
+            <div class="row g-1 align-items-end">
+                <div class="col-auto">
+                    <input type="text" name="city" class="form-control form-control-sm" placeholder="Kota" value="{{ current_city|default('') }}" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
                 </div>
-                <div class="col-md-8">
-                    <label class="form-label small text-secondary mb-1">Jenis Sepeda</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" id="bt-all" onchange="toggleAllBikeTypes(this.checked)">
-                            <label class="form-check-label small text-white fw-bold" for="bt-all">All</label>
+                <div class="col">
+                    <div class="d-flex flex-wrap gap-1 align-items-center" style="column-gap:2px!important;">
+                        <div class="form-check form-check-inline mb-0 me-1">
+                            <input class="form-check-input" type="checkbox" id="bt-all" onchange="toggleAllBikeTypes(this.checked)" style="transform:scale(0.7);margin-top:0;">
+                            <label class="form-check-label" for="bt-all" style="font-size:0.65rem;">All</label>
                         </div>
                         {% for bt in all_bike_types %}
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input bike-type-cb" type="checkbox" name="bike_type" value="{{ bt }}"
-                                   id="bt-{{ loop.index }}"
-                                   {% if bt in checked_bike_types %}checked{% endif %}>
-                            <label class="form-check-label small text-white" for="bt-{{ loop.index }}">{{ bt }}</label>
+                        <div class="form-check form-check-inline mb-0 me-1">
+                            <input class="form-check-input bike-type-cb" type="checkbox" name="bike_type" value="{{ bt }}" id="bt-{{ loop.index }}" {% if bt in checked_bike_types %}checked{% endif %} style="transform:scale(0.7);margin-top:0;">
+                            <label class="form-check-label" for="bt-{{ loop.index }}" style="font-size:0.65rem;">{{ bt }}</label>
                         </div>
                         {% endfor %}
                     </div>
                 </div>
-            </div>
-            <div class="mt-2">
-                <button type="submit" class="btn btn-sm btn-outline-info"><i class="bi bi-funnel me-1"></i>Terapkan Filter</button>
-                {% if current_city or checked_bike_types %}
-                <a href="{{ url_for('admin.users') }}{% if search %}?q={{ search }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-circle me-1"></i>Hapus Filter</a>
-                {% endif %}
+                <div class="col-auto d-flex gap-1 pb-1">
+                    <button type="submit" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.7rem;"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    {% if current_city or checked_bike_types %}
+                    <a href="{{ url_for('admin.users') }}{% if search %}?q={{ search }}{% endif %}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.7rem;">Reset</a>
+                    {% endif %}
+                </div>
             </div>
         </form>
     </div>
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-dark table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th style="width:60px">ID</th>
-                        <th>Nama</th>
-                        <th>Kota</th>
-                        <th>Jenis Sepeda</th>
-                        <th style="width:80px">Banned</th>
-                        <th style="min-width:220px">Auto Approve</th>
-                        <th>Sejak</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for user in users %}
-                    <tr class="{{ 'table-danger' if user.is_banned }}">
-                        <td><small class="text-secondary"><a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="text-secondary text-decoration-none">{{ user.id[:8] }}..</a></small></td>
-                        <td>
-                            <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="text-white text-decoration-none fw-medium{% if user.is_banned %} text-decoration-line-through text-secondary{% endif %}">
-                                {{ user.display_name }}
-                            </a>
-                        </td>
-                        <td><small>{{ user.city or '-' }}</small></td>
-                        <td><small>{% if user.bike_type %}{% for bt in user.bike_type.split(',') %}{% set bt2 = bt.strip() %}{% if bt2 %}<span class="badge bg-secondary me-1">{{ bt2 }}</span>{% endif %}{% endfor %}{% else %}-{% endif %}</small></td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-sm toggle-ban {{ 'btn-danger' if user.is_banned else 'btn-outline-success' }} py-0 px-1" data-user-id="{{ user.id }}" data-banned="{{ '1' if user.is_banned else '0' }}">
-                                <i class="bi {{ 'bi-lock' if user.is_banned else 'bi-unlock' }}"></i>
-                            </button>
-                        </td>
-                        <td>
-                            {% if not user.is_admin %}
-                            <div class="d-flex gap-1 flex-wrap">
-                                <button type="button" class="btn btn-sm toggle-auto-approve {{ 'btn-success' if user.auto_approve_articles else 'btn-outline-secondary' }} py-0 px-1" data-user-id="{{ user.id }}" data-feature="articles">Artikel</button>
-                                <button type="button" class="btn btn-sm toggle-auto-approve {{ 'btn-success' if user.auto_approve_places else 'btn-outline-secondary' }} py-0 px-1" data-user-id="{{ user.id }}" data-feature="places">Tempat</button>
-                                <button type="button" class="btn btn-sm toggle-auto-approve {{ 'btn-success' if user.auto_approve_listings else 'btn-outline-secondary' }} py-0 px-1" data-user-id="{{ user.id }}" data-feature="listings">Dagangan</button>
-                                <button type="button" class="btn btn-sm toggle-auto-approve {{ 'btn-success' if user.auto_approve_events else 'btn-outline-secondary' }} py-0 px-1" data-user-id="{{ user.id }}" data-feature="events">Event</button>
-                            </div>
-                            {% else %}
-                            <small class="text-secondary">—</small>
-                            {% endif %}
-                        </td>
-                        <td><small>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '-' }}</small></td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="7" class="text-center text-secondary py-4">
-                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-                            {% if search %}Tidak ada user cocok dengan "{{ search }}".{% else %}Belum ada user terdaftar.{% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <!-- Table -->
+    <div class="table-responsive" style="max-height:calc(100vh - 280px);overflow-y:auto;">
+        <table class="table table-hover mb-0 user-table">
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th style="font-size:0.7rem;">Kota</th>
+                    <th style="font-size:0.7rem;">Jenis Sepeda</th>
+                    <th style="width:130px;font-size:0.7rem;">Credit</th>
+                    <th style="min-width:260px;font-size:0.7rem;">Auto Approve</th>
+                    <th style="font-size:0.7rem;">Last Login</th>
+                    <th style="font-size:0.7rem;">Sejak</th>
+                    <th style="width:60px;font-size:0.7rem;">Banned</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr class="{{ 'table-danger' if user.is_banned }}">
+                    <td style="white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;font-size:0.7rem;">
+                        <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="text-dark text-decoration-none{% if user.is_banned %} text-decoration-line-through text-secondary{% endif %}">
+                            {{ user.display_name }}
+                        </a>
+                    </td>
+                    <td style="font-size:0.7rem;">{{ user.city or '-' }}</td>
+                    <td style="font-size:0.65rem;">
+                        {% if user.bike_type %}
+                            {% for bt in user.bike_type.split(',') %}
+                                {% set bt2 = bt.strip() %}
+                                {% if bt2 %}{{ bt2 }}{% if not loop.last %}, {% endif %}{% endif %}
+                            {% endfor %}
+                        {% else %}-{% endif %}
+                    </td>
+                    <td style="white-space:nowrap;font-size:0.7rem;">
+                        <span class="credit-display" id="credit-val-{{ user.id }}">{{ user.credits if user.credits is not none else 0 }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-warning ms-1 credit-edit-btn" data-user-id="{{ user.id }}" title="Edit Credit" style="font-size:0.6rem;padding:0 3px;line-height:1.2;">
+                            <i class="bi bi-pencil-square" style="font-size:0.6rem;"></i>
+                        </button>
+                    </td>
+                    <td>
+                        {% if not user.is_admin %}
+                        <div class="d-flex gap-1 flex-nowrap">
+                            <button type="button" class="btn toggle-auto-approve {{ 'btn-success' if user.auto_approve_articles else 'btn-outline-secondary' }}" data-user-id="{{ user.id }}" data-feature="articles" style="font-size:0.6rem;padding:1px 4px;line-height:1.2;">Artikel</button>
+                            <button type="button" class="btn toggle-auto-approve {{ 'btn-success' if user.auto_approve_places else 'btn-outline-secondary' }}" data-user-id="{{ user.id }}" data-feature="places" style="font-size:0.6rem;padding:1px 4px;line-height:1.2;">Tempat</button>
+                            <button type="button" class="btn toggle-auto-approve {{ 'btn-success' if user.auto_approve_listings else 'btn-outline-secondary' }}" data-user-id="{{ user.id }}" data-feature="listings" style="font-size:0.6rem;padding:1px 4px;line-height:1.2;">Jualan</button>
+                            <button type="button" class="btn toggle-auto-approve {{ 'btn-success' if user.auto_approve_events else 'btn-outline-secondary' }}" data-user-id="{{ user.id }}" data-feature="events" style="font-size:0.6rem;padding:1px 4px;line-height:1.2;">Event</button>
+                        </div>
+                        {% else %}
+                        <span style="font-size:0.7rem;color:#6c757d;">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.65rem;white-space:nowrap">{{ user.last_login|to_wib if user.last_login else '-' }}</td>
+                    <td style="font-size:0.65rem;white-space:nowrap">{{ user.created_at.strftime('%d %b %Y') if user.created_at else '-' }}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn toggle-ban {{ 'btn-danger' if user.is_banned else 'btn-outline-success' }}" data-user-id="{{ user.id }}" data-banned="{{ '1' if user.is_banned else '0' }}" style="font-size:0.6rem;padding:1px 4px;line-height:1.2;">
+                            <i class="bi {{ 'bi-lock' if user.is_banned else 'bi-unlock' }}" style="font-size:0.6rem;"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-secondary py-4">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        {% if search %}Tidak ada user cocok dengan "{{ search }}".{% else %}Belum ada user terdaftar.{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 
     <!-- Pagination -->
     {% if users.pages and users.pages > 1 %}
-    <div class="card-footer border-secondary">
+    <div class="card-footer border-secondary py-2">
         <nav>
-            <ul class="pagination pagination-sm justify-content-center mb-0">
+            <ul class="pagination pagination-sm justify-content-center mb-0" style="font-size:0.7rem;">
                 {% if users.has_prev %}
                 <li class="page-item">
-                    <a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.users', page=users.prev_num, q=search) }}">&laquo; Sebelumnya</a>
+                    <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;padding:2px 8px;" href="{{ url_for('admin.users', page=users.prev_num, q=search) }}">&laquo; Sebelumnya</a>
                 </li>
                 {% else %}
                 <li class="page-item disabled">
-                    <span class="page-link bg-dark border-secondary text-secondary">&laquo; Sebelumnya</span>
+                    <span class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;padding:2px 8px;">&laquo; Sebelumnya</span>
                 </li>
                 {% endif %}
 
                 {% for p in range(1, users.pages + 1) %}
                 <li class="page-item {% if p == users.page %}active{% endif %}">
-                    <a class="page-link {% if p == users.page %}bg-success border-success{% else %}bg-dark border-secondary text-white{% endif %}" href="{{ url_for('admin.users', page=p, q=search) }}">{{ p }}</a>
+                    <a class="page-link" style="padding:2px 8px;{% if p == users.page %}background:#03AC0E;border-color:#03AC0E;color:#fff;{% endif %}" href="{{ url_for('admin.users', page=p, q=search) }}">{{ p }}</a>
                 </li>
                 {% endfor %}
 
                 {% if users.has_next %}
                 <li class="page-item">
-                    <a class="page-link bg-dark border-secondary text-white" href="{{ url_for('admin.users', page=users.next_num, q=search) }}">Selanjutnya &raquo;</a>
+                    <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;padding:2px 8px;" href="{{ url_for('admin.users', page=users.next_num, q=search) }}">Selanjutnya &raquo;</a>
                 </li>
                 {% else %}
                 <li class="page-item disabled">
-                    <span class="page-link bg-dark border-secondary text-secondary">Selanjutnya &raquo;</span>
+                    <span class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;padding:2px 8px;">Selanjutnya &raquo;</span>
                 </li>
                 {% endif %}
             </ul>
@@ -155,7 +170,6 @@
     </div>
     {% endif %}
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
@@ -166,7 +180,6 @@ function toggleAllBikeTypes(checked) {
     });
 }
 
-// Keep "All" in sync when individual checkbox changes
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.bike-type-cb').forEach(function(cb) {
         cb.addEventListener('change', function() {
@@ -178,12 +191,11 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Toggle auto-approve for any feature
 document.querySelectorAll('.toggle-auto-approve').forEach(function(btn) {
     btn.addEventListener('click', function() {
         var userId = this.dataset.userId;
         var feature = this.dataset.feature;
-        var featureLabels = {'articles':'Artikel','places':'Tempat','listings':'Dagangan','events':'Event'};
+        var featureLabels = {'articles':'Artikel','places':'Tempat','listings':'Jualan','events':'Event'};
         var labelText = featureLabels[feature] || feature;
         var currentOn = this.classList.contains('btn-success');
         var action = currentOn ? 'menonaktifkan' : 'mengaktifkan';
@@ -198,7 +210,7 @@ document.querySelectorAll('.toggle-auto-approve').forEach(function(btn) {
         .then(function(d) {
             if (d.success) {
                 var on = d.auto_approve;
-                self.className = 'btn btn-sm toggle-auto-approve py-0 px-1 ' + (on ? 'btn-success' : 'btn-outline-secondary');
+                self.className = 'btn toggle-auto-approve ' + (on ? 'btn-success' : 'btn-outline-secondary');
                 self.textContent = labelText;
             } else {
                 alert('Gagal memperbarui.');
@@ -213,7 +225,84 @@ document.querySelectorAll('.toggle-auto-approve').forEach(function(btn) {
     });
 });
 
-// Toggle banned
+document.querySelectorAll('.credit-edit-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var userId = this.dataset.userId;
+        var span = document.getElementById('credit-val-' + userId);
+        var currentVal = span.textContent.trim();
+
+        var input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.value = currentVal;
+        input.className = 'form-control form-control-sm d-inline-block';
+        input.style.cssText = 'width:60px;padding:1px 4px;font-size:0.7rem;';
+
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn btn-sm btn-success btn-xs ms-1';
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i>';
+
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-sm btn-outline-secondary btn-xs ms-1';
+        cancelBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+        var container = span.parentElement;
+        span.style.display = 'none';
+        this.style.display = 'none';
+
+        container.insertBefore(input, this);
+        container.insertBefore(saveBtn, this);
+        container.insertBefore(cancelBtn, this);
+        input.focus();
+
+        function restoreDisplay() {
+            if (span.parentElement) {
+                span.style.display = '';
+                btn.style.display = '';
+            }
+            if (input.parentElement) input.remove();
+            if (saveBtn.parentElement) saveBtn.remove();
+            if (cancelBtn.parentElement) cancelBtn.remove();
+        }
+
+        saveBtn.addEventListener('click', function() {
+            var newVal = parseInt(input.value, 10);
+            if (isNaN(newVal) || newVal < 0) newVal = 0;
+
+            fetch('/admin/api/users/' + userId + '/credits', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({credits: newVal})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.success) {
+                    span.textContent = d.credits;
+                    restoreDisplay();
+                } else {
+                    alert('Gagal: ' + (d.message || 'Error'));
+                    restoreDisplay();
+                }
+            })
+            .catch(function() {
+                alert('Gagal menyimpan credit.');
+                restoreDisplay();
+            });
+        });
+
+        cancelBtn.addEventListener('click', function() {
+            restoreDisplay();
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') saveBtn.click();
+            if (e.key === 'Escape') cancelBtn.click();
+        });
+    });
+});
+
 document.querySelectorAll('.toggle-ban').forEach(function(btn) {
     btn.addEventListener('click', function() {
         var userId = this.dataset.userId;
@@ -235,7 +324,7 @@ document.querySelectorAll('.toggle-ban').forEach(function(btn) {
                 self.disabled = false;
                 var icon = isBanned ? 'bi-lock' : 'bi-unlock';
                 var cls = isBanned ? 'btn-danger' : 'btn-outline-success';
-                self.className = 'btn btn-sm toggle-ban py-0 px-1 ' + cls;
+                self.className = 'btn btn-xs toggle-ban py-0 px-1 ' + cls;
                 self.innerHTML = '<i class="bi ' + icon + '"></i>';
             }
         })
@@ -244,7 +333,7 @@ document.querySelectorAll('.toggle-ban').forEach(function(btn) {
             self.disabled = false;
             var icon = isBanned ? 'bi-lock' : 'bi-unlock';
             var cls = isBanned ? 'btn-danger' : 'btn-outline-success';
-            self.className = 'btn btn-sm toggle-ban py-0 px-1 ' + cls;
+            self.className = 'btn btn-xs toggle-ban py-0 px-1 ' + cls;
             self.innerHTML = '<i class="bi ' + icon + '"></i>';
         });
     });

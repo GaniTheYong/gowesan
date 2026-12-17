@@ -37,7 +37,6 @@ class Event(db.Model):
     creator = db.relationship("User", back_populates="events_created")
     community = db.relationship("Community", foreign_keys=[community_id])
     photos = db.relationship("EventPhoto", back_populates="event", cascade="all, delete-orphan")
-    videos = db.relationship("EventVideo", back_populates="event", cascade="all, delete-orphan")
     participants = db.relationship("EventParticipant", back_populates="event", cascade="all, delete-orphan")
     checkpoints = db.relationship("EventCheckpoint", back_populates="event", cascade="all, delete-orphan",
                                   order_by="EventCheckpoint.sort_order")
@@ -120,14 +119,6 @@ class EventPhoto(db.Model):
     photo_url = db.Column(db.String(500), nullable=False)
     uploaded_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     event = db.relationship("Event", back_populates="photos")
-
-
-class EventVideo(db.Model):
-    __tablename__ = "event_videos"
-    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    event_id = db.Column(db.String(36), db.ForeignKey("events.id"), nullable=False)
-    video_url = db.Column(db.String(500), nullable=False)
-    event = db.relationship("Event", back_populates="videos")
 
 
 class EventParticipant(db.Model):

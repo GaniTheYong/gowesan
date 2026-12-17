@@ -7,16 +7,17 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models.listing import Listing, ListingPhoto, ListingVideo, ListingLike, ListingReport, SellerRating, PaymentReceipt
+from app.models.listing import Listing, ListingPhoto, ListingLike, ListingReport, SellerRating, PaymentReceipt
 from app.models.credit import CreditTransaction
 from app.middleware import verified_required, admin_required
 from app.services.r2 import upload_to_r2, get_allowed_folder, get_r2_client
 
 listing_bp = Blueprint("listing", __name__)
 
-CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Jersey", "Lainnya"]
-DISPLAY_CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Jersey"]  # without "Lainnya" & "Semua"
+CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Pakaian", "Angkutan"]
+DISPLAY_CATEGORIES = ["Sepeda", "Sparepart", "Aksesoris", "Pakaian", "Angkutan"]
 CONDITIONS = ["Baru", "Bekas"]
+CONDITION_FILTERS = ["Baru/Bekas", "Baru", "Bekas"]  # for search filter dropdown
 
 
 # ── HTML Routes ──
@@ -27,9 +28,20 @@ def list_listings():
     page = request.args.get("page", 1, type=int)
     per_page = current_app.config["ITEMS_PER_PAGE"]
     category = request.args.get("category", "")
-    location = request.args.get("location", "")
+    location = request.args.get("locations", "").strip()
+    selected_locations = [l.strip() for l in location.split(",") if l.strip()] if location else []
+    # Backward compat: also support single ?location= query param
+    single_loc = request.args.get("location", "").strip()
+    if single_loc and single_loc not in selected_locations:
+        selected_locations.append(single_loc)
+        location = ",".join(selected_locations) if selected_locations else single_loc
     sort = request.args.get("sort", "newest")
     q = request.args.get("q", "").strip()
+    condition = request.args.get("condition", "")  # Baru, Bekas, or empty (Baru/Bekas = all)
+
+    # Treat "Semua" as no category filter
+    if category == "Semua":
+        category = ""
 
     # Published + recently sold/habis (within 10 days)
     from datetime import timedelta
@@ -43,8 +55,15 @@ def list_listings():
 
     if category and category in CATEGORIES:
         query = query.filter_by(category=category)
-    if location:
-        query = query.filter(Listing.location.ilike(f"%{location}%"))
+    if selected_locations:
+        # Support multi-city listings (comma-separated): use OR with LIKE
+        from sqlalchemy import or_
+        location_filters = []
+        for loc in selected_locations:
+            location_filters.append(Listing.location.ilike(f"%{loc}%"))
+        query = query.filter(or_(*location_filters))
+    if condition and condition in CONDITIONS:
+        query = query.filter_by(condition=condition)
     if q:
         query = query.filter(
             db.or_(
@@ -73,7 +92,7 @@ def list_listings():
 
     # Fallback: if filtered by city but no results, show random all listings
     all_listings = None
-    if location and listings.total == 0:
+    if selected_locations and listings.total == 0:
         q2 = Listing.query.filter(
             db.or_(
                 Listing.status == "published",
@@ -98,9 +117,11 @@ def list_listings():
         categories=CATEGORIES,
         display_categories=DISPLAY_CATEGORIES,
         current_category=category,
+        current_condition=condition,
         current_sort=sort,
         current_q=q,
         city_list=city_list,
+        condition_filters=CONDITION_FILTERS,
     )
 
 
@@ -131,15 +152,27 @@ def create_listing():
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
-        category = request.form.get("category", "Lainnya")
+        category = request.form.get("category", "Angkutan")
         condition = request.form.get("condition", "Bekas")
         location = request.form.get("location", "").strip()
+        # Normalize: "batam, jakarta" → "Batam, Jakarta"
+        if location:
+            location = ", ".join(p.strip().title() for p in location.split(",") if p.strip())
         online_store_url = request.form.get("online_store_url", "").strip()
+        # Normalize URL: add https:// if missing
+        if online_store_url and not online_store_url.startswith(("http://", "https://")):
+            online_store_url = "https://" + online_store_url
         price = request.form.get("price", "").strip()
 
         if not title:
             flash("Judul wajib diisi.", "danger")
-            return render_template("listing/create.html", categories=CATEGORIES, conditions=CONDITIONS)
+            # Get city list for the dropdown
+            city_rows = db.session.query(Listing.location).filter(
+                Listing.location.isnot(None), Listing.location != "",
+                Listing.status.in_(["published", "sold", "habis"])
+            ).distinct().order_by(Listing.location).all()
+            city_list = sorted(set(row[0].strip() for row in city_rows if row[0] and row[0].strip()))
+            return render_template("listing/create.html", categories=CATEGORIES, conditions=CONDITIONS, city_list=city_list)
 
         listing = Listing(
             id=str(uuid.uuid4()),
@@ -156,7 +189,7 @@ def create_listing():
         db.session.add(listing)
         db.session.flush()
 
-        # Upload photos + video concurrently via R2 (reuse one boto3 client)
+        # Upload photos concurrently via R2 (reuse one boto3 client)
         r2_client = get_r2_client()
         r2_bucket = current_app.config["R2_BUCKET"]
         r2_public = current_app.config["R2_PUBLIC_URL"]
@@ -168,39 +201,33 @@ def create_listing():
             if photo and photo.filename:
                 upload_tasks.append(("photo", i, photo, folder, r2_client, r2_bucket, r2_public))
 
-        video = request.files.get("video")
-        if video and video.filename:
-            upload_tasks.append(("video", 0, video, folder, r2_client, r2_bucket, r2_public))
-
         if upload_tasks:
             def _do_upload(task):
                 kind, idx, file_data, folder, client, bucket, public_base = task
-                if kind == "photo":
-                    url = upload_to_r2(file_data, folder, client=client, bucket=bucket, public_base=public_base)
-                    return ("photo", idx, url)
-                else:
-                    url = upload_to_r2(file_data, folder, content_type="video/mp4", client=client, bucket=bucket, public_base=public_base)
-                    return ("video", 0, url)
+                url = upload_to_r2(file_data, folder, client=client, bucket=bucket, public_base=public_base)
+                return ("photo", idx, url)
 
             with ThreadPoolExecutor(max_workers=5) as executor:
                 futures = [executor.submit(_do_upload, t) for t in upload_tasks]
                 for future in as_completed(futures):
                     result = future.result()
-                    if result[0] == "photo":
-                        _, idx, url = result
-                        db.session.add(ListingPhoto(
-                            listing_id=listing.id, photo_url=url, sort_order=idx,
-                            is_primary=(idx == 0)
-                        ))
-                    else:
-                        _, _, url = result
-                        db.session.add(ListingVideo(listing_id=listing.id, video_url=url))
+                    _, idx, url = result
+                    db.session.add(ListingPhoto(
+                        listing_id=listing.id, photo_url=url, sort_order=idx,
+                        is_primary=(idx == 0)
+                    ))
 
         db.session.commit()
         flash("Listing berhasil disimpan sebagai draft. Klik Publish di dashboard untuk mempublikasikan.", "success")
         return redirect(url_for("auth.dashboard", tab="listings"))
 
-    return render_template("listing/create.html", categories=CATEGORIES, conditions=CONDITIONS)
+    # GET request - add city list
+    city_rows = db.session.query(Listing.location).filter(
+        Listing.location.isnot(None), Listing.location != "",
+        Listing.status.in_(["published", "sold", "habis"])
+    ).distinct().order_by(Listing.location).all()
+    city_list = sorted(set(row[0].strip() for row in city_rows if row[0] and row[0].strip()))
+    return render_template("listing/create.html", categories=CATEGORIES, conditions=CONDITIONS, city_list=city_list)
 
 
 @listing_bp.route("/<listing_id>/edit", methods=["GET", "POST"])
@@ -220,8 +247,15 @@ def edit_listing(listing_id):
         listing.description = request.form.get("description", listing.description)
         listing.category = request.form.get("category", listing.category)
         listing.condition = request.form.get("condition", listing.condition)
-        listing.location = request.form.get("location", listing.location)
-        listing.online_store_url = request.form.get("online_store_url", listing.online_store_url)
+        location_raw = request.form.get("location", listing.location)
+        if location_raw:
+            listing.location = ", ".join(p.strip().title() for p in location_raw.split(",") if p.strip())
+        else:
+            listing.location = location_raw
+        store_url = request.form.get("online_store_url", listing.online_store_url or "")
+        if store_url and not store_url.startswith(("http://", "https://")):
+            store_url = "https://" + store_url
+        listing.online_store_url = store_url
         price = request.form.get("price")
         if price:
             listing.price = price
@@ -259,37 +293,32 @@ def edit_listing(listing_id):
             if photo and photo.filename:
                 upload_tasks.append(("photo", existing_count + i, photo, folder, r2_client, r2_bucket, r2_public))
 
-        if request.files.get("video") and request.files["video"].filename and not listing.videos:
-            upload_tasks.append(("video", 0, request.files["video"], folder, r2_client, r2_bucket, r2_public))
-
         if upload_tasks:
             def _do_upload(task):
                 kind, idx, file_data, folder, client, bucket, public_base = task
-                if kind == "photo":
-                    url = upload_to_r2(file_data, folder, client=client, bucket=bucket, public_base=public_base)
-                    return ("photo", idx, url)
-                else:
-                    url = upload_to_r2(file_data, folder, content_type="video/mp4", client=client, bucket=bucket, public_base=public_base)
-                    return ("video", 0, url)
+                url = upload_to_r2(file_data, folder, client=client, bucket=bucket, public_base=public_base)
+                return ("photo", idx, url)
 
             with ThreadPoolExecutor(max_workers=5) as executor:
                 futures = [executor.submit(_do_upload, t) for t in upload_tasks]
                 for future in as_completed(futures):
                     result = future.result()
-                    if result[0] == "photo":
-                        _, idx, url = result
-                        db.session.add(ListingPhoto(
-                            listing_id=listing.id, photo_url=url, sort_order=idx
-                        ))
-                    else:
-                        _, _, url = result
-                        db.session.add(ListingVideo(listing_id=listing.id, video_url=url))
+                    _, idx, url = result
+                    db.session.add(ListingPhoto(
+                        listing_id=listing.id, photo_url=url, sort_order=idx
+                    ))
 
         db.session.commit()
         flash("Listing berhasil diperbarui.", "success")
         return redirect(url_for("auth.dashboard", tab="listings"))
 
-    return render_template("listing/edit.html", listing=listing, categories=CATEGORIES, conditions=CONDITIONS)
+    # Get city list for the dropdown
+    city_rows = db.session.query(Listing.location).filter(
+        Listing.location.isnot(None), Listing.location != "",
+        Listing.status.in_(["published", "sold", "habis"])
+    ).distinct().order_by(Listing.location).all()
+    city_list = sorted(set(row[0].strip() for row in city_rows if row[0] and row[0].strip()))
+    return render_template("listing/edit.html", listing=listing, categories=CATEGORIES, conditions=CONDITIONS, city_list=city_list)
 
 
 @listing_bp.route("/<listing_id>/delete", methods=["POST"])
@@ -371,7 +400,11 @@ def publish_with_credit(listing_id):
     listing.listing_days = days
     listing.credits_deducted = days
     listing.expiry_date = start + timedelta(days=days)
-    listing.status = "waiting_approval"
+    if current_user.auto_approve_listings:
+        listing.status = "published"
+        listing.approval_status = "approved"
+    else:
+        listing.status = "waiting_approval"
 
     current_user.credits -= days
 
@@ -386,7 +419,10 @@ def publish_with_credit(listing_id):
     db.session.add(tx)
     db.session.commit()
 
-    flash(f"Listing berhasil dipublish! {days} credit dipotong. Sisa credit: {current_user.credits}", "success")
+    if current_user.auto_approve_listings:
+        flash(f"Listing berhasil dipublish! {days} credit dipotong. Sisa credit: {current_user.credits}", "success")
+    else:
+        flash(f"Listing telah dikirim dan menunggu approval. {days} credit dipotong. Sisa credit: {current_user.credits}", "success")
     return redirect(url_for("auth.profile", tab="listings"))
 
 
@@ -596,15 +632,19 @@ def api_create_listing():
     if not title:
         return jsonify({"error": "Judul wajib diisi"}), 400
 
+    store_url = (data.get("online_store_url") or "").strip()
+    if store_url and not store_url.startswith(("http://", "https://")):
+        store_url = "https://" + store_url
+
     listing = Listing(
         id=str(uuid.uuid4()),
         user_id=current_user.id,
         title=title,
         description=data.get("description", ""),
-        category=data.get("category", "Lainnya"),
+        category=data.get("category", "Angkutan"),
         condition=data.get("condition", "Bekas"),
         location=data.get("location"),
-        online_store_url=data.get("online_store_url"),
+        online_store_url=store_url,
         price=data.get("price"),
         listing_fee=current_app.config["MARKETPLACE_FEE_PER_LISTING"],
     )
@@ -624,9 +664,14 @@ def api_edit_listing(listing_id):
         return jsonify({"error": "Hanya listing draft yang bisa diedit"}), 400
 
     data = request.get_json() or {}
-    for field in ["title", "description", "category", "condition", "location", "online_store_url"]:
+    for field in ["title", "description", "category", "condition", "location"]:
         if field in data:
             setattr(listing, field, data[field])
+    if "online_store_url" in data:
+        store_url = (data["online_store_url"] or "").strip()
+        if store_url and not store_url.startswith(("http://", "https://")):
+            store_url = "https://" + store_url
+        listing.online_store_url = store_url
     if "price" in data:
         listing.price = data["price"]
 

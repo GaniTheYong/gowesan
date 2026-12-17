@@ -1,5 +1,11 @@
 """Admin dashboard routes."""
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+import subprocess
+import re
+import os
+import ipaddress
+from datetime import datetime, timedelta
+
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
 from flask_login import login_required, current_user
 
 from app.extensions import db
@@ -126,12 +132,27 @@ def articles():
     )
 
 
+@admin_bp.route("/articles/<article_id>/delete", methods=["POST"])
+@admin_required
+def delete_article_api(article_id):
+    """Admin API: delete an article."""
+    article = Article.query.get_or_404(article_id)
+    db.session.delete(article)
+    db.session.commit()
+    flash("Artikel dihapus.", "info")
+    return redirect(url_for("admin.articles"))
+
+
 @admin_bp.route("/places")
 @admin_required
 def places():
     """Admin page: list all places."""
     status_filter = request.args.get("status", "all")
+    locations = request.args.get("locations", "").strip()
+    category = request.args.get("category", "").strip()
     page = request.args.get("page", 1, type=int)
+
+    selected_locations = [l.strip() for l in locations.split(",") if l.strip()] if locations else []
 
     query = Place.query
     if status_filter != "all":
@@ -140,16 +161,40 @@ def places():
         else:
             query = query.filter_by(approval_status=status_filter)
 
+    if selected_locations:
+        query = query.filter(Place.city.in_(selected_locations))
+
+    if category:
+        query = query.filter(Place.category.ilike(f"%{category}%"))
+
     places = query.order_by(db.desc("created_at")).paginate(page=page, per_page=30, error_out=False)
 
     total_all = Place.query.count()
     total_approved = Place.query.filter_by(approval_status="approved").count()
     total_pending = Place.query.filter(Place.approval_status.in_(["pending", "submitted"])).count()
 
+    # City list for filters
+    city_rows = db.session.query(Place.city).filter(
+        Place.city.isnot(None), Place.city != ""
+    ).distinct().order_by(Place.city).all()
+    city_list = sorted(set(r[0].strip() for r in city_rows if r[0] and r[0].strip()))
+
+    # Category labels
+    place_categories = [
+        ("spotted", "Spotted / Titik Kumpul"),
+        ("cafe", "Cafe & Kuliner"),
+        ("bengkel", "Bengkel & Servis"),
+        ("homestay", "Homestay"),
+    ]
+
     return render_template(
         "admin/places.html",
         places=places,
         status_filter=status_filter,
+        current_locations=locations,
+        current_category=category,
+        city_list=city_list,
+        place_categories=place_categories,
         total_all=total_all,
         total_approved=total_approved,
         total_pending=total_pending,
@@ -161,9 +206,12 @@ def places():
 def listings():
     """Admin page: list all listings."""
     status_filter = request.args.get("status", "all")
-    city = request.args.get("city", "").strip()
+    locations = request.args.get("locations", "").strip()
+    category = request.args.get("category", "").strip()
     month = request.args.get("month", "")
     page = request.args.get("page", 1, type=int)
+
+    selected_locations = [l.strip() for l in locations.split(",") if l.strip()] if locations else []
 
     query = Listing.query
     if status_filter != "all":
@@ -174,8 +222,11 @@ def listings():
         else:
             query = query.filter_by(status=status_filter)
 
-    if city:
-        query = query.filter(Listing.location.ilike(f"%{city}%"))
+    if selected_locations:
+        query = query.filter(Listing.location.in_(selected_locations))
+
+    if category:
+        query = query.filter_by(category=category)
 
     if month:
         try:
@@ -203,17 +254,45 @@ def listings():
                 break
             months_list.append((f"{y}-{m:02d}", f"{date(y, m, 1).strftime('%B %Y')}"))
 
+    # City list for filters
+    city_rows = db.session.query(Listing.location).filter(
+        Listing.location.isnot(None), Listing.location != ""
+    ).distinct().order_by(Listing.location).all()
+    city_list = sorted(set(r[0].strip() for r in city_rows if r[0] and r[0].strip()))
+
+    from app.routes.listing import CATEGORIES
+
     return render_template(
         "admin/listings.html",
         listings=listings,
         status_filter=status_filter,
-        current_city=city,
+        current_locations=locations,
+        current_category=category,
         current_month=month,
         months_list=months_list,
+        city_list=city_list,
+        categories=CATEGORIES,
         total_all=total_all,
         total_published=total_published,
         total_pending=total_pending,
     )
+
+
+@admin_bp.route("/listings/<listing_id>/delete", methods=["POST"])
+@admin_required
+def delete_listing_api(listing_id):
+    """Admin API: delete a listing."""
+    from app.models.credit import CreditTransaction
+
+    listing = Listing.query.get_or_404(listing_id)
+    # Null out listing_id references in credit_transactions (FK constraint)
+    CreditTransaction.query.filter_by(listing_id=listing_id).update(
+        {"listing_id": None}, synchronize_session=False
+    )
+    db.session.delete(listing)
+    db.session.commit()
+    flash("Listing dihapus.", "info")
+    return redirect(url_for("admin.listings"))
 
 
 @admin_bp.route("/member-analytics")
@@ -299,7 +378,7 @@ def users():
 
     all_bike_types = ['Road Bike', 'MTB', 'Touring/Gravel', 'Ebike', 'Sepeda Lipat', 'Fixie']
 
-    query = User.query
+    query = User.query.filter(User.is_admin == False)
 
     if search:
         like = f"%{search}%"
@@ -360,11 +439,19 @@ def credits():
     packages = CreditPackage.query.order_by(CreditPackage.sort_order).all()
     new_member_credit = SiteSetting.get_int("new_member_credit", 75)
     referral_bonus = SiteSetting.get_int("referral_bonus", 0)
+    article_publish_credit = SiteSetting.get_int("article_publish_credit", 10)
+    place_publish_credit = SiteSetting.get_int("place_publish_credit", 12)
+    event_publish_credit = SiteSetting.get_int("event_publish_credit", 40)
+    community_publish_credit = SiteSetting.get_int("community_publish_credit", 40)
     return render_template(
         "admin/credits.html",
         packages=packages,
         new_member_credit=new_member_credit,
         referral_bonus=referral_bonus,
+        article_publish_credit=article_publish_credit,
+        place_publish_credit=place_publish_credit,
+        event_publish_credit=event_publish_credit,
+        community_publish_credit=community_publish_credit,
     )
 
 
@@ -491,9 +578,23 @@ def api_approve_event(event_id):
     event = Event.query.get_or_404(event_id)
     data = request.get_json() or {}
     action = data.get("action", "approve")
+    was_approved = event.approval_status == "approved"
     event.approval_status = "approved" if action == "approve" else "rejected"
     if action == "approve":
         event.status = "open"
+        # Award credits on first approve
+        if not was_approved:
+            from app.models.setting import SiteSetting
+            from app.models.credit import CreditTransaction
+            credit_amount = SiteSetting.get_int("event_publish_credit", 40)
+            if credit_amount > 0 and event.creator:
+                event.creator.credits = (event.creator.credits or 0) + credit_amount
+                db.session.add(CreditTransaction(
+                    user_id=event.creator_id,
+                    type="purchase",
+                    amount=credit_amount,
+                    description=f"Credit Event published: {event.title}"
+                ))
     db.session.commit()
     return jsonify({"success": True})
 
@@ -579,6 +680,22 @@ def api_delete_suggestion(suggestion_id):
     return jsonify({"success": True})
 
 
+@admin_bp.route("/api/users/<user_id>/credits", methods=["POST"])
+@admin_required
+def api_user_credits(user_id):
+    """Update a user's credit balance."""
+    user = User.query.get_or_404(user_id)
+    try:
+        new_credits = int(request.json.get("credits", 0))
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "message": "Credit harus angka."}), 400
+    if new_credits < 0:
+        new_credits = 0
+    user.credits = new_credits
+    db.session.commit()
+    return jsonify({"success": True, "credits": user.credits})
+
+
 @admin_bp.route("/api/credits/settings", methods=["PUT"])
 @admin_required
 def api_save_credit_settings():
@@ -589,4 +706,171 @@ def api_save_credit_settings():
         SiteSetting.set("new_member_credit", int(data["new_member_credit"]))
     if "referral_bonus" in data:
         SiteSetting.set("referral_bonus", int(data["referral_bonus"]))
+    if "article_publish_credit" in data:
+        SiteSetting.set("article_publish_credit", int(data["article_publish_credit"]))
+    if "place_publish_credit" in data:
+        SiteSetting.set("place_publish_credit", int(data["place_publish_credit"]))
+    if "event_publish_credit" in data:
+        SiteSetting.set("event_publish_credit", int(data["event_publish_credit"]))
+    if "community_publish_credit" in data:
+        SiteSetting.set("community_publish_credit", int(data["community_publish_credit"]))
     return jsonify({"success": True})
+
+
+@admin_bp.route("/traffic")
+@admin_required
+def traffic():
+    """Traffic analytics from nginx logs."""
+    stats = {
+        "today_views": 0,
+        "today_unique": set(),
+        "yesterday_views": 0,
+        "yesterday_unique": set(),
+        "current_online": set(),
+        "monthly_views": 0,
+        "monthly_unique": set(),
+        "top_pages": {},
+        "top_bots": {},
+        "daily_views": {},
+    }
+
+    now = datetime.now()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    yesterday_start = today_start - timedelta(days=1)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    fifteen_min_ago = now - timedelta(minutes=15)
+
+    log_files = ["/var/log/nginx/access.log"]
+    try:
+        if os.path.exists("/var/log/nginx/access.log.1"):
+            log_files.append("/var/log/nginx/access.log.1")
+        log_dir = "/var/log/nginx/"
+        if os.path.isdir(log_dir):
+            for gz in sorted(os.listdir(log_dir), reverse=True):
+                if gz.startswith("access.log.") and gz.endswith(".gz"):
+                    log_files.append(f"/var/log/nginx/{gz}")
+                if len(log_files) >= 5:
+                    break
+    except (FileNotFoundError, PermissionError, OSError):
+        log_files = [f for f in log_files if os.path.exists(f)]
+
+    log_pattern = re.compile(
+        r'(\S+) \S+ \S+ \[([^\]]+)\] "\w+ (\S+) [^"]*" \d+ \d+ "[^"]*" "([^"]*)"'
+    )
+
+    month_names = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,
+                   "Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
+
+    for log_file in log_files:
+        try:
+            if log_file.endswith(".gz"):
+                import gzip
+                f = gzip.open(log_file, "rt", encoding="utf-8", errors="ignore")
+            else:
+                f = open(log_file, "r", encoding="utf-8", errors="ignore")
+        except:
+            continue
+
+        with f:
+            for line in f:
+                m = log_pattern.search(line)
+                if not m:
+                    continue
+                ip = m.group(1)
+                ts = m.group(2)
+                path = m.group(3)
+                ua = m.group(4)
+
+                # Skip internal / private IPs
+                try:
+                    ip_obj = ipaddress.ip_address(ip)
+                    if ip_obj.is_private or ip_obj.is_loopback:
+                        continue
+                except ValueError:
+                    continue
+                internal_ips = current_app.config.get("INTERNAL_IPS", [])
+                # Also skip VPS public IP (Lisa's own curl/web_fetch tests)
+                skip_ips = set(internal_ips) | {"103.93.129.159"}
+                if ip in skip_ips:
+                    continue
+
+                # Skip non-HTML/assets
+                if any(path.startswith(x) for x in ["/static/", "/_next/", "/robots.txt", "/favicon.ico", "/sitemap.xml", "/health"]):
+                    continue
+
+                # --- User-Agent Filtering ---
+                ua_lower = ua.lower()
+                
+                # Skip empty or dash user agents (scanners)
+                if not ua or ua == "-":
+                    continue
+                
+                # Bot & scanner patterns to skip
+                bot_patterns = [
+                    "bot", "crawler", "spider", "scout", "scanner",
+                    "curl", "wget", "python", "aiohttp", "zgrab",
+                    "go-http", "securityresearch", "censys", "infrawat",
+                    "modat", "flowiq", "nokia", "cyberconvoy", "palo alto",
+                    "hello from", "visionheight", "ahrefs", "semrush",
+                ]
+                is_bot = any(p in ua_lower for p in bot_patterns)
+                
+                # Only count real human traffic: Mozilla UA + not a known bot
+                is_real = ua_lower.startswith("mozilla") and not is_bot
+
+                # Track bots separately (for top_bots chart)
+                if is_bot:
+                    bot_name = ua.split("/")[0] if "/" in ua else ua[:30]
+                    stats["top_bots"][bot_name] = stats["top_bots"].get(bot_name, 0) + 1
+
+                # Skip non-real traffic for human stats
+                if not is_real:
+                    continue
+
+                # Parse timestamp
+                try:
+                    parts = ts.split("/")
+                    day = int(parts[0])
+                    month = month_names.get(parts[1], 1)
+                    rest = parts[2]
+                    year = int(rest[:4])
+                    time_parts = rest[5:].split(":")
+                    hour, minute, second = int(time_parts[0]), int(time_parts[1]), int(time_parts[2].split()[0])
+                    log_dt = datetime(year, month, day, hour, minute, second)
+                except:
+                    continue
+
+                if log_dt >= month_start:
+                    stats["monthly_views"] += 1
+                    stats["monthly_unique"].add(ip)
+
+                if log_dt >= today_start:
+                    stats["today_views"] += 1
+                    stats["today_unique"].add(ip)
+                    key = f"{year}-{month:02d}-{day:02d}"
+                    stats["daily_views"][key] = stats["daily_views"].get(key, 0) + 1
+
+                if yesterday_start <= log_dt < today_start:
+                    stats["yesterday_views"] += 1
+                    stats["yesterday_unique"].add(ip)
+
+                if log_dt >= fifteen_min_ago:
+                    stats["current_online"].add(ip)
+
+                simple_path = path.split("?")[0] if "?" in path else path
+                stats["top_pages"][simple_path] = stats["top_pages"].get(simple_path, 0) + 1
+
+    return render_template("admin/traffic.html",
+        today_views=stats["today_views"],
+        today_unique=len(stats["today_unique"]),
+        yesterday_views=stats["yesterday_views"],
+        yesterday_unique=len(stats["yesterday_unique"]),
+        current_online=len(stats["current_online"]),
+        monthly_views=stats["monthly_views"],
+        monthly_unique=len(stats["monthly_unique"]),
+        top_pages=sorted(stats["top_pages"].items(), key=lambda x: -x[1])[:15],
+        top_bots=sorted(stats["top_bots"].items(), key=lambda x: -x[1])[:10],
+        daily_views=sorted(stats["daily_views"].items()),
+        total_users=User.query.count(),
+        total_listings=Listing.query.count(),
+    )

@@ -4,8 +4,9 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-9">
-        <h1 class="h3 mb-1"><i class="bi bi-people-fill me-2 text-info"></i>Buat Komunitas Baru</h1>
-        <p class="text-secondary small mb-4">Bikin grup gowes, ajak teman, atur jadwal rutin — semua dari sini.</p>
+        <h1 class="h3 mb-1" style="color:#F97A17;">Buat Komunitas Baru</h1>
+        <p class="text-secondary small mb-1">Bikin grup gowes, ajak teman, atur jadwal rutin — semua dari sini.</p>
+        <p class="text-secondary small mb-4"><i class="bi bi-info-circle me-1"></i>Anda akan mendapatkan credit {{ community_publish_credit }} setelah Komunitas ini dibuat.</p>
 
         <form method="POST" enctype="multipart/form-data" onsubmit="var b=document.getElementById('comm-submit-btn');if(b)b.disabled=true;b.innerHTML='Menyimpan...'">
             <div class="card shadow-sm mb-3">
@@ -135,7 +136,7 @@
 
             <div class="d-flex gap-2 justify-content-end mb-4">
                 <a href="{{ url_for('auth.profile', tab='communities') }}" class="btn btn-outline-secondary">Batal</a>
-                <button type="submit" id="comm-submit-btn" class="btn btn-dark">
+                <button type="submit" id="comm-submit-btn" class="btn btn-gowesan">
                     <i class="bi bi-check-lg me-1"></i>Buat Komunitas
                 </button>
             </div>

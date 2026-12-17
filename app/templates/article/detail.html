@@ -38,13 +38,6 @@
         <img src="{{ article.image_1 }}" alt="{{ article.title }}" class="w-100 rounded mb-4" style="max-height:400px;object-fit:cover">
         {% endif %}
 
-        <!-- YouTube Embed -->
-        {% if article.youtube_embed %}
-        <div class="ratio ratio-16x9 mb-4">
-            <iframe src="{{ article.youtube_embed }}" title="YouTube video" allowfullscreen></iframe>
-        </div>
-        {% endif %}
-
         <!-- Article Content -->
         <div class="article-content text-light-emphasis">
             {{ article.content|safe if article.content else '' }}
@@ -169,7 +162,7 @@
 <!-- Report Modal -->
 <div class="modal fade report-modal" id="reportModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content bg-dark text-white">
+        <div class="modal-content" style="background:#F97A17;color:#fff;">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-flag-fill text-danger me-2"></i>Laporkan Konten</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -180,15 +173,15 @@
                     <input type="hidden" id="report-target-id" name="target_id">
                     <div class="mb-3">
                         <label class="form-label">Nama Pelapor</label>
-                        <input type="text" name="reporter_name" class="form-control bg-dark text-white border-secondary" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
+                        <input type="text" name="reporter_name" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Kontak</label>
-                        <input type="text" name="contact" class="form-control bg-dark text-white border-secondary" required placeholder="Email atau nomor WA">
+                        <input type="text" name="contact" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required placeholder="Email atau nomor WA">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Deskripsi Laporan</label>
-                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
+                        <textarea name="description" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">

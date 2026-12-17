@@ -91,6 +91,17 @@ def create_app(config_name=None):
 
     # Health check endpoint (exempt from rate limiting)
     @limiter.exempt
+    # WIB timezone filter (UTC+7 for Indonesia Western Time)
+    @flask_app.template_filter("to_wib")
+    def to_wib(dt):
+        if dt is None:
+            return "-"
+        from datetime import timedelta, timezone as dt_timezone
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=dt_timezone.utc)
+        wib = dt + timedelta(hours=7)
+        return wib.strftime("%d %b %Y %H:%M") + " WIB"
+
     @flask_app.route("/health")
     def health():
         return jsonify({"status": "ok", "service": "gowesan"})

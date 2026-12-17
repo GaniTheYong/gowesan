@@ -34,7 +34,7 @@
     </a>
 </div>
 
-<div class="card bg-dark border-secondary">
+<div class="card" style="background:#F97A17;border:1px solid #F97A17;">
     <div class="card-header border-secondary d-flex justify-content-between align-items-center">
         <h6 class="mb-0">
             <i class="bi bi-calendar-event me-2"></i>
@@ -136,23 +136,23 @@
                 <ul class="pagination pagination-sm mb-0">
                     {% if events.has_prev %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
                            href="{{ url_for('admin.events', status=status_filter, page=events.prev_num) }}">←</a>
                     </li>
                     {% endif %}
                     {% for p in events.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
                         {% if p %}
                         <li class="page-item {{ 'active' if p == events.page }}">
-                            <a class="page-link {{ 'bg-success border-success' if p == events.page else 'bg-dark border-secondary text-light' }}"
+                            <a class="page-link {{ 'bg-success border-success' if p == events.page else 'style=background:#F97A17;border:1px solid #F97A17;color:#fff;' }}"
                                href="{{ url_for('admin.events', status=status_filter, page=p) }}">{{ p }}</a>
                         </li>
                         {% else %}
-                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        <li class="page-item disabled"><span class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;">…</span></li>
                         {% endif %}
                     {% endfor %}
                     {% if events.has_next %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
                            href="{{ url_for('admin.events', status=status_filter, page=events.next_num) }}">→</a>
                     </li>
                     {% endif %}

@@ -7,7 +7,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models.event import Event, EventPhoto, EventVideo, EventParticipant, EventCheckpoint, EventCheckin, EventRating
+from app.models.event import Event, EventPhoto, EventParticipant, EventCheckpoint, EventCheckin, EventRating
 from app.models.community import Community, CommunityMember
 from app.middleware import admin_required
 from app.services.r2 import upload_to_r2, get_allowed_folder
@@ -15,6 +15,13 @@ from app.services.r2 import upload_to_r2, get_allowed_folder
 event_bp = Blueprint("event", __name__)
 
 PACE_OPTIONS = ["easy", "moderate", "hard", "race"]
+
+PACE_DISPLAY = {
+    "easy": "Mudah/Easy",
+    "moderate": "Sedang/Moderate",
+    "hard": "Berat/Hard",
+    "race": "Balap/Race",
+}
 CHECKPOINT_RADIUS_METERS = 100  # GPS verification radius
 
 
@@ -25,32 +32,49 @@ def list_events():
     """Browse events."""
     page = request.args.get("page", 1, type=int)
     per_page = current_app.config["ITEMS_PER_PAGE"]
-    event_type = request.args.get("type", "")
     pace = request.args.get("pace", "")
-    location = request.args.get("location", "").strip()
+    location = request.args.get("locations", "").strip()
+    selected_locations = [l.strip() for l in location.split(",") if l.strip()] if location else []
+    single_loc = request.args.get("location", "").strip()
+    if single_loc and single_loc not in selected_locations:
+        selected_locations.append(single_loc)
+        location = ",".join(selected_locations) if selected_locations else single_loc
 
-    query = Event.query.filter(Event.status.in_(["open", "full"]))
+    # Always show public events only
+    query = Event.query.filter(Event.status.in_(["open", "full"]), Event.event_type == "public")
 
-    if location:
-        query = query.filter(Event.city.ilike(f"%{location}%"))
-    if event_type:
-        query = query.filter_by(event_type=event_type)
+    if selected_locations:
+        query = query.filter(Event.city.in_(selected_locations))
     if pace:
         query = query.filter_by(pace=pace)
 
     events = query.order_by(Event.start_date.asc()).paginate(page=page, per_page=per_page, error_out=False)
 
-    # If filtered by city but no results, fetch all events as fallback
+    # Collect unique cities for dropdown
+    city_rows = db.session.query(Event.city).filter(
+        Event.city.isnot(None),
+        Event.city != "",
+        Event.status.in_(["open", "full"]),
+        Event.event_type == "public"
+    ).distinct().order_by(Event.city).all()
+    city_list = sorted(set(row[0].strip() for row in city_rows if row[0] and row[0].strip()))
+
     all_events = None
-    if location and events.total == 0:
-        q2 = Event.query.filter(Event.status.in_(["open", "full"]))
-        if event_type:
-            q2 = q2.filter_by(event_type=event_type)
+    if selected_locations and events.total == 0:
+        q2 = Event.query.filter(Event.status.in_(["open", "full"]), Event.event_type == "public")
         if pace:
             q2 = q2.filter_by(pace=pace)
         all_events = q2.order_by(Event.start_date.asc()).all()
 
-    return render_template("event/browse.html", events=events, pace_options=PACE_OPTIONS, all_events=all_events, searched_city=location)
+    return render_template("event/browse.html",
+        events=events,
+        pace_options=PACE_OPTIONS,
+        pace_display=PACE_DISPLAY,
+        all_events=all_events,
+        searched_city=location,
+        current_pace=pace,
+        city_list=city_list,
+    )
 
 
 @event_bp.route("/<event_id>")
@@ -121,6 +145,9 @@ def create_event():
         max_participants = request.form.get("max_participants", "").strip()
         ticket_price = request.form.get("ticket_price", "0").strip()
         city = request.form.get("city", "").strip()
+        # Normalize city casing
+        if city:
+            city = city.title()
 
         if not title or not start_date:
             flash("Judul dan tanggal mulai wajib diisi.", "danger")
@@ -191,8 +218,11 @@ def create_event():
         flash("Event berhasil dibuat! Menunggu approval admin.", "success")
         return redirect(url_for("auth.profile", tab="events"))
 
+    from app.models.setting import SiteSetting
+    event_publish_credit = SiteSetting.get_int("event_publish_credit", 40)
     return render_template("event/create.html", pace_options=PACE_OPTIONS,
-                         community_choices=community_choices)
+                         community_choices=community_choices,
+                         event_publish_credit=event_publish_credit)
 
 
 @event_bp.route("/<event_id>/cancel-registration", methods=["POST"])
@@ -399,8 +429,9 @@ def api_participating_events():
 @event_bp.route("/api/events/search")
 def api_search_events():
     q = request.args.get("q", "").strip()
-    city = request.args.get("city", "").strip()
+    location = request.args.get("locations", "").strip()
     page = request.args.get("page", 1, type=int)
+    selected_locations = [l.strip() for l in location.split(",") if l.strip()] if location else []
 
     query = Event.query.filter(
         Event.status.in_(["open", "full"]),
@@ -409,8 +440,8 @@ def api_search_events():
     )
     if q:
         query = query.filter(Event.title.ilike(f"%{q}%"))
-    if city:
-        query = query.filter(Event.start_location.ilike(f"%{city}%"))
+    if selected_locations:
+        query = query.filter(Event.city.in_(selected_locations))
 
     events = query.order_by(Event.start_date.asc()).paginate(
         page=page, per_page=20, error_out=False
@@ -661,6 +692,9 @@ def edit_event(event_id):
         max_participants = request.form.get("max_participants", "").strip()
         ticket_price = request.form.get("ticket_price", "0").strip()
         city = request.form.get("city", "").strip()
+        # Normalize city casing
+        if city:
+            city = city.title()
 
         if not title or not start_date:
             flash("Judul dan tanggal mulai wajib diisi.", "danger")

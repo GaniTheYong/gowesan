@@ -7,6 +7,7 @@ from app.models.listing import Listing
 from app.models.event import Event
 from app.models.place import Place
 from app.models.article import Article
+from app.models.community import Community
 
 main_bp = Blueprint("main", __name__)
 
@@ -38,6 +39,12 @@ def index():
         .limit(4)
         .all()
     )
+    recent_communities = (
+        Community.query.filter_by(is_public=True)
+        .order_by(db.desc("created_at"))
+        .limit(4)
+        .all()
+    )
 
     return render_template(
         "index.html",
@@ -45,6 +52,7 @@ def index():
         events=upcoming_events,
         places=recent_places,
         articles=recent_articles,
+        communities=recent_communities,
     )
 
 

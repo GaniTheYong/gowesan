@@ -78,7 +78,7 @@
         {% for l in active_listings %}
         <div class="col-6 col-md-4 col-lg-3">
             <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-decoration-none">
-                <div class="card bg-dark border-secondary h-100 listing-card-hover">
+                <div class="card h-100 listing-card-hover border">
                     <div class="ratio ratio-1x1">
                         {% if l.primary_photo %}
                         <img src="{{ l.primary_photo }}" class="card-img-top" style="object-fit:cover" alt="{{ l.title }}">
@@ -89,11 +89,11 @@
                         {% endif %}
                     </div>
                     <div class="card-body p-2">
-                        <div class="fw-medium small text-light text-truncate">{{ l.title }}</div>
+                        <div class="fw-medium small text-dark text-truncate">{{ l.title }}</div>
                         {% if l.price %}
                         <div class="text-success small fw-bold">Rp {{ l.price|price }}</div>
                         {% endif %}
-                        <div class="text-secondary" style="font-size:0.75rem">{{ l.location or '' }}</div>
+                        <div class="text-muted" style="font-size:0.75rem">{{ l.location or '' }}</div>
                     </div>
                 </div>
             </a>
@@ -109,7 +109,7 @@
         {% for l in sold_listings %}
         <div class="col-6 col-md-4 col-lg-3">
             <a href="{{ url_for('listing.detail_listing', listing_id=l.id) }}" class="text-decoration-none">
-                <div class="card bg-dark border-secondary h-100 listing-card-hover" style="opacity:0.75">
+                <div class="card h-100 listing-card-hover border" style="opacity:0.75">
                     <div class="ratio ratio-1x1 position-relative">
                         {% if l.primary_photo %}
                         <img src="{{ l.primary_photo }}" class="card-img-top" style="object-fit:cover" alt="{{ l.title }}">
@@ -123,11 +123,11 @@
                         </div>
                     </div>
                     <div class="card-body p-2">
-                        <div class="fw-medium small text-light text-truncate">{{ l.title }}</div>
+                        <div class="fw-medium small text-dark text-truncate">{{ l.title }}</div>
                         {% if l.price %}
                         <div class="text-success small fw-bold">Rp {{ l.price|price }}</div>
                         {% endif %}
-                        <div class="text-secondary" style="font-size:0.75rem">{{ l.location or '' }}</div>
+                        <div class="text-muted" style="font-size:0.75rem">{{ l.location or '' }}</div>
                     </div>
                 </div>
             </a>

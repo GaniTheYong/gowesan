@@ -136,7 +136,7 @@
     <!-- Sidebar -->
     <div class="col-lg-4">
         <!-- RSVP / Cancel -->
-        <div class="card bg-dark border-secondary mb-3 sticky-top" style="top:80px;z-index:10">
+        <div class="card shadow-sm mb-3 sticky-top" style="background:#fff;border:1px solid #F97A17;top:80px;z-index:10">
             <div class="card-body text-center">
                 {% if current_user.is_authenticated %}
                     {% if participation_status == "approved" %}
@@ -160,7 +160,7 @@
                     </div>
                     {% else %}
                     <form method="POST" action="{{ url_for('event.register_event', event_id=event.id) }}">
-                        <button type="submit" class="btn btn-gowesan w-100 mb-2" {% if event.max_participants and event.participant_count >= event.max_participants %}disabled{% endif %}>
+                        <button type="submit" class="btn w-100 mb-2" style="color:#F97A17;background:#fff;border:2px solid #F97A17;" {% if event.max_participants and event.participant_count >= event.max_participants %}disabled{% endif %}>
                             <i class="bi bi-person-plus me-1"></i>Daftar Event
                         </button>
                         {% if event.max_participants and event.participant_count >= event.max_participants %}
@@ -169,24 +169,24 @@
                     </form>
                     {% endif %}
                 {% else %}
-                <a href="{{ url_for('auth.login') }}" class="btn btn-gowesan w-100 mb-2">
+                <a href="{{ url_for('auth.login') }}" class="btn w-100 mb-2" style="color:#F97A17;background:#fff;border:2px solid #F97A17;">
                     <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Daftar
                 </a>
                 {% endif %}
 
                 <!-- Check-in Form -->
                 {% if current_user.is_authenticated and is_registered and not checked_in is defined %}
-                <hr class="border-secondary">
+                <hr class="border-orange">
                 <h6 class="small text-secondary mb-2">Check-in Peserta</h6>
                 <form method="POST" action="{{ url_for('event.checkin', event_id=event.id) }}" class="text-start">
                     <div class="mb-2">
-                        <input type="number" step="any" name="lat" id="checkin-lat" class="form-control form-control-sm bg-dark text-white border-secondary mb-1" placeholder="Latitude" required>
-                        <input type="number" step="any" name="lng" id="checkin-lng" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Longitude" required>
+                        <input type="number" step="any" name="lat" id="checkin-lat" class="form-control form-control-sm" style="background:#fff;color:#333;border:1px solid #F97A17;" class="mb-1" placeholder="Latitude" required>
+                        <input type="number" step="any" name="lng" id="checkin-lng" class="form-control form-control-sm" style="background:#fff;color:#333;border:1px solid #F97A17;" placeholder="Longitude" required>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-light w-100 mb-2 get-location-btn" data-lat-target="checkin-lat" data-lng-target="checkin-lng">
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100 mb-2 get-location-btn" data-lat-target="checkin-lat" data-lng-target="checkin-lng">
                         <i class="bi bi-geo-alt me-1"></i>Dapatkan Lokasi
                     </button>
-                    <button type="submit" class="btn btn-sm btn-gowesan w-100"><i class="bi bi-check2-circle me-1"></i>Check-in Peserta</button>
+                    <button type="submit" class="btn btn-sm w-100" style="color:#F97A17;background:#fff;border:2px solid #F97A17;"><i class="bi bi-check2-circle me-1"></i>Check-in Peserta</button>
                 </form>
                 {% elif checked_in is defined and checked_in %}
                 <div class="alert alert-success small mt-2 mb-0"><i class="bi bi-check-circle me-1"></i>Anda sudah check-in!</div>
@@ -194,7 +194,7 @@
 
                 <!-- Rating -->
                 {% if current_user.is_authenticated and is_registered %}
-                <hr class="border-secondary">
+                <hr class="border-orange">
                 <h6 class="small text-secondary mb-2">Beri Rating</h6>
                 <form method="POST" action="{{ url_for('event.rate_event', event_id=event.id) }}">
                     <div class="star-rating mb-2 justify-content-center">
@@ -203,17 +203,17 @@
                         <label for="star{{ i }}" title="{{ i }} bintang"><i class="bi bi-star-fill"></i></label>
                         {% endfor %}
                     </div>
-                    <button type="submit" class="btn btn-sm btn-outline-light w-100">Kirim Rating</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Kirim Rating</button>
                 </form>
                 {% endif %}
 
                 {% if current_user.is_authenticated and event.creator_id == current_user.id %}
-                <hr class="border-secondary">
+                <hr class="border-orange">
                 <a href="{{ url_for('event.event_participants', event_id=event.id) }}" class="btn btn-outline-info btn-sm w-100">
                     <i class="bi bi-people me-1"></i>Kelola Peserta
                     {% if event.pending_count > 0 %}<span class="badge bg-warning text-dark ms-1">{{ event.pending_count }}</span>{% endif %}
                 </a>
-                <a href="{{ url_for('event.edit_event', event_id=event.id) }}" class="btn btn-outline-light btn-sm w-100 mt-1">
+                <a href="{{ url_for('event.edit_event', event_id=event.id) }}" class="btn btn-outline-secondary btn-sm w-100 mt-1">
                     <i class="bi bi-pencil me-1"></i>Edit Event
                 </a>
                 {% endif %}
@@ -221,15 +221,15 @@
         </div>
 
         <!-- Like/Dislike & Share -->
-        <div class="card bg-dark border-secondary mb-3">
+        <div class="card shadow-sm mb-3" style="background:#fff;border:1px solid #F97A17;">
             <div class="card-body">
                 <div class="d-flex gap-2 mb-3">
-                    <button class="btn btn-sm btn-outline-light like-toggle {% if event.user_vote == 'like' %}liked{% endif %}"
+                    <button class="btn btn-sm btn-outline-secondary like-toggle {% if event.user_vote == 'like' %}liked{% endif %}"
                             data-entity-type="event" data-entity-id="{{ event.id }}" data-vote="like">
                         <i class="bi bi-hand-thumbs-up me-1"></i>
                         <span id="like-count-event-{{ event.id }}">{{ event.likes|default(0) }}</span>
                     </button>
-                    <button class="btn btn-sm btn-outline-light like-toggle {% if event.user_vote == 'dislike' %}disliked{% endif %}"
+                    <button class="btn btn-sm btn-outline-secondary like-toggle {% if event.user_vote == 'dislike' %}disliked{% endif %}"
                             data-entity-type="event" data-entity-id="{{ event.id }}" data-vote="dislike">
                         <i class="bi bi-hand-thumbs-down me-1"></i>
                         <span id="dislike-count-event-{{ event.id }}">{{ event.dislikes|default(0) }}</span>
@@ -256,10 +256,10 @@
 <!-- Report Modal -->
 <div class="modal fade report-modal" id="reportModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content bg-dark text-white">
+        <div class="modal-content" style="background:#fff;color:#333;border:1px solid #F97A17;">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-flag-fill text-danger me-2"></i>Laporkan Konten</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" onsubmit="return submitReport(event)">
                 <div class="modal-body">
@@ -267,15 +267,15 @@
                     <input type="hidden" id="report-target-id" name="target_id">
                     <div class="mb-3">
                         <label class="form-label">Nama Pelapor</label>
-                        <input type="text" name="reporter_name" class="form-control bg-dark text-white border-secondary" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
+                        <input type="text" name="reporter_name" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required value="{{ current_user.display_name if current_user.is_authenticated else '' }}">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Kontak</label>
-                        <input type="text" name="contact" class="form-control bg-dark text-white border-secondary" required placeholder="Email atau nomor WA">
+                        <input type="text" name="contact" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" required placeholder="Email atau nomor WA">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Deskripsi Laporan</label>
-                        <textarea name="description" class="form-control bg-dark text-white border-secondary" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
+                        <textarea name="description" class="form-control" style="background:#fff;color:#333;border:1px solid #F97A17;" rows="3" required placeholder="Jelaskan alasan pelaporan..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">

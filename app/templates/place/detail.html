@@ -43,7 +43,9 @@
 
         <h1 class="h3 mb-2">{{ place.title }}</h1>
         <div class="d-flex gap-2 mb-3">
-            <span class="badge bg-success">{{ place.category }}</span>
+            {% for cat in place.category_list %}
+            <span class="badge bg-success me-1">{{ cat }}</span>
+            {% endfor %}
             {% if place.address %}
             <span class="text-secondary small"><i class="bi bi-geo-alt me-1"></i>{{ place.address }}</span>
             {% endif %}

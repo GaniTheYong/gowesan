@@ -34,21 +34,125 @@
     </a>
 </div>
 
-<div class="card bg-dark border-secondary">
-    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
-        <h6 class="mb-0">
+<!-- Filter Row — new search bar style -->
+<form method="GET" action="{{ url_for('admin.places') }}" class="mb-3">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <div class="search-bar mb-2" style="max-width: 100%;">
+        <div class="search-bar-inner">
+            <!-- Kota (multi-select) -->
+            <div class="city-selector-wrapper">
+                <input type="hidden" name="locations" id="placeCityHidden" value="{{ current_locations }}">
+                <input type="text" id="placeCityInput"
+                       class="search-input city-input"
+                       placeholder="Semua Kota"
+                       value="{{ current_locations }}"
+                       autocomplete="off" readonly>
+                <div class="city-dropdown city-checkbox-dropdown" id="placeCityDropdown">
+                    {% for city in city_list %}
+                    <label class="city-option city-checkbox-option">
+                        <input type="checkbox" class="place-city-checkbox" value="{{ city }}"
+                               {% if city in current_locations.split(',') %}checked{% endif %}
+                               onchange="updatePlaceCitySelection()">
+                        <span>{{ city }}</span>
+                    </label>
+                    {% endfor %}
+                    {% if not city_list %}
+                    <div class="city-option empty-option">Belum ada kota</div>
+                    {% endif %}
+                    <div class="city-dropdown-actions">
+                        <button type="button" class="city-apply-btn" onclick="this.form.submit()">Terapkan</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Kategori Tempat -->
+            <div class="filter-selector-wrapper">
+                <input type="hidden" name="category" id="placeCatHidden" value="{{ current_category }}">
+                <input type="text" id="placeCatInput"
+                       class="search-input filter-input"
+                       placeholder="Semua Kategori"
+                       value="{% if current_category %}{% for pc in place_categories %}{% if pc[0] == current_category %}{{ pc[1] }}{% endif %}{% endfor %}{% endif %}"
+                       autocomplete="off" readonly>
+                <div class="city-dropdown city-checkbox-dropdown" id="placeCatDropdown" style="min-width:220px;">
+                    {% for pc in place_categories %}
+                    <label class="city-option city-checkbox-option">
+                        <input type="checkbox" class="place-cat-checkbox" value="{{ pc[0] }}"
+                               {% if pc[0] == current_category %}checked{% endif %}
+                               onchange="updatePlaceCatSelection()">
+                        <span>{{ pc[1] }}</span>
+                    </label>
+                    {% endfor %}
+                    <div class="city-dropdown-actions">
+                        <button type="button" class="city-apply-btn" onclick="this.form.submit()">Terapkan</button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="search-btn" title="Filter">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97A17" stroke-width="2.5" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+            </button>
+            {% if current_locations or current_category %}
+            <a href="{{ url_for('admin.places', status=status_filter) }}" class="btn btn-sm btn-outline-secondary ms-1" style="white-space:nowrap;margin:0 8px;">
+                <i class="bi bi-x-circle me-1"></i>Reset
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<script>
+function updatePlaceCitySelection() {
+    var dd = document.getElementById('placeCityDropdown');
+    var hidden = document.getElementById('placeCityHidden');
+    var input = document.getElementById('placeCityInput');
+    var checked = dd.querySelectorAll('.place-city-checkbox:checked');
+    var vals = [];
+    checked.forEach(function(cb) { vals.push(cb.value); });
+    hidden.value = vals.join(',');
+    input.value = vals.length > 0 ? vals.join(', ') : '';
+}
+function updatePlaceCatSelection() {
+    var dd = document.getElementById('placeCatDropdown');
+    var hidden = document.getElementById('placeCatHidden');
+    var input = document.getElementById('placeCatInput');
+    var checked = dd.querySelectorAll('.place-cat-checkbox:checked');
+    var vals = [];
+    checked.forEach(function(cb) { vals.push(cb.value); });
+    hidden.value = vals.join(',');
+    input.value = vals.length > 0 ? ', '.join(vals) : '';
+}
+document.addEventListener('DOMContentLoaded', function() {
+    ['placeCityInput','placeCityDropdown','placeCatInput','placeCatDropdown'].forEach(function(id) {
+        var el = document.getElementById(id); if (!el) return;
+        if (id.endsWith('Input')) {
+            el.addEventListener('click', function(e) { e.stopPropagation(); document.getElementById(id.replace('Input','Dropdown')).classList.toggle('show'); });
+            el.addEventListener('focus', function(e) { e.preventDefault(); });
+        }
+    });
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.city-selector-wrapper') && !e.target.closest('.filter-selector-wrapper')) {
+            var dd1 = document.getElementById('placeCityDropdown'); if (dd1) dd1.classList.remove('show');
+            var dd2 = document.getElementById('placeCatDropdown'); if (dd2) dd2.classList.remove('show');
+        }
+    });
+});
+</script>
+
+<div class="card" style="border:1px solid #F97A17;">
+    <div class="card-header" style="background:#F97A17;border-bottom:1px solid rgba(255,255,255,0.3);">
+        <h6 class="mb-0 text-light">
             <i class="bi bi-geo-alt me-2"></i>
             {% if status_filter == 'approved' %}Tempat Disetujui
             {% elif status_filter == 'pending' %}Tempat Pending
             {% elif status_filter == 'rejected' %}Tempat Ditolak
             {% else %}Semua Tempat{% endif %}
-            <small class="text-secondary ms-2">— {{ places.total }} tempat</small>
+            <small class="ms-2">— {{ places.total }} tempat</small>
         </h6>
     </div>
-    <div class="card-body p-0">
+    <div class="card-body p-0" style="background:#fff;">
         {% if places.items %}
         <div class="table-responsive">
-            <table class="table table-dark table-hover mb-0">
+            <table class="table table-hover mb-0">
                 <thead>
                     <tr>
                         <th>Judul</th>
@@ -64,12 +168,12 @@
                     {% for p in places.items %}
                     <tr>
                         <td>
-                            <a href="{{ url_for('place.detail_place', place_id=p.id) }}" target="_blank" class="text-white text-decoration-none fw-medium small">
+                            <a href="{{ url_for('place.detail_place', place_id=p.id) }}" target="_blank" class="text-dark text-decoration-none fw-medium small">
                                 {{ p.title }}
                             </a>
                         </td>
                         <td><small>{{ p.city or p.province or '-' }}</small></td>
-                        <td><small>{{ p.category or '-' }}</small></td>
+                        <td><small>{{ p.category_list|join(', ') if p.category_list else '-' }}</small></td>
                         <td>
                             {% if p.approval_status == 'approved' %}
                             <span class="badge bg-success">Approved</span>
@@ -84,7 +188,7 @@
                         <td>
                             <small>
                                 {% if p.author %}
-                                <a href="{{ url_for('admin.user_detail', user_id=p.author.id) }}" class="text-info text-decoration-none">
+                                <a href="{{ url_for('admin.user_detail', user_id=p.author.id) }}" class="text-decoration-none">
                                     {{ p.author.display_name or p.author.username }}
                                 </a>
                                 {% else %}
@@ -114,29 +218,30 @@
         </div>
 
         {% if places.pages > 1 %}
-        <div class="d-flex justify-content-center p-3 border-top border-secondary">
+        <div class="d-flex justify-content-center p-3 border-top">
             <nav>
                 <ul class="pagination pagination-sm mb-0">
                     {% if places.has_prev %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
-                           href="{{ url_for('admin.places', status=status_filter, page=places.prev_num) }}">←</a>
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
+                           href="{{ url_for('admin.places', status=status_filter, page=places.prev_num, locations=current_locations, category=current_category) }}">←</a>
                     </li>
                     {% endif %}
                     {% for p in places.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
                         {% if p %}
                         <li class="page-item {{ 'active' if p == places.page }}">
-                            <a class="page-link {{ 'bg-success border-success' if p == places.page else 'bg-dark border-secondary text-light' }}"
-                               href="{{ url_for('admin.places', status=status_filter, page=p) }}">{{ p }}</a>
+                            <a class="page-link {{ 'bg-success border-success' if p == places.page else '' }}"
+                               style="{{ '' if p == places.page else 'background:#F97A17;border:1px solid #F97A17;color:#fff;' }}"
+                               href="{{ url_for('admin.places', status=status_filter, page=p, locations=current_locations, category=current_category) }}">{{ p }}</a>
                         </li>
                         {% else %}
-                        <li class="page-item disabled"><span class="page-link bg-dark border-secondary text-secondary">…</span></li>
+                        <li class="page-item disabled"><span class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;">…</span></li>
                         {% endif %}
                     {% endfor %}
                     {% if places.has_next %}
                     <li class="page-item">
-                        <a class="page-link bg-dark border-secondary text-light"
-                           href="{{ url_for('admin.places', status=status_filter, page=places.next_num) }}">→</a>
+                        <a class="page-link" style="background:#F97A17;border:1px solid #F97A17;color:#fff;"
+                           href="{{ url_for('admin.places', status=status_filter, page=places.next_num, locations=current_locations, category=current_category) }}">→</a>
                     </li>
                     {% endif %}
                 </ul>
